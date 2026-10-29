@@ -63,8 +63,11 @@ export default function Navbar() {
   const isStatsActive = pathname === "/statistics";
 
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "bg-surface/95 backdrop-blur-sm border-b border-line shadow-card" : "bg-transparent"
+    // A layout root, since the bar is fixed: the links inside are measured
+    // against it, not the page, so scrolling doesn't read as them moving.
+    <motion.nav
+      layoutRoot
+      className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ${scrolled ? "bg-surface/95 backdrop-blur-sm border-b border-line shadow-card" : "bg-transparent"
         }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -88,7 +91,7 @@ export default function Navbar() {
                 label={label}
                 icon={Icon}
                 iconSize={21}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-btn text-lg font-bold transition-all ${pathname === href
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-btn text-lg font-bold transition-colors ${pathname === href
                   ? "bg-primary-50 text-primary-700 border border-primary-200"
                   : "text-ink-muted hover:text-ink hover:bg-surface-hover"
                   }`}
@@ -100,7 +103,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setStatsOpen((v) => !v)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-btn text-lg font-bold transition-all ${isStatsActive
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-btn text-lg font-bold transition-colors ${isStatsActive
                   ? "bg-primary-50 text-primary-700 border border-primary-200"
                   : "text-ink-muted hover:text-ink hover:bg-surface-hover"
                   }`}
@@ -132,7 +135,7 @@ export default function Navbar() {
                         iconSize={18}
                         gapClassName="gap-3"
                         onClick={() => setStatsOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 text-base font-semibold text-ink-muted hover:text-ink hover:bg-surface-hover transition-all"
+                        className="flex items-center gap-3 px-4 py-3 text-base font-semibold text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
                       />
                     ))}
                   </motion.div>
@@ -165,7 +168,7 @@ export default function Navbar() {
                 </div>
                 <button
                   onClick={handleSignOut}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-btn text-base font-semibold text-ink-muted hover:text-danger hover:bg-danger-bg border border-transparent hover:border-danger-line transition-all"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-btn text-base font-semibold text-ink-muted hover:text-danger hover:bg-danger-bg border border-transparent hover:border-danger-line transition-colors"
                 >
                   <LogOut size={16} />
                   ออกจากระบบ
@@ -184,7 +187,7 @@ export default function Navbar() {
 
           {/* Mobile menu button */}
           <button
-            className="md:hidden p-2 rounded-btn text-ink-muted hover:text-ink hover:bg-surface-hover transition-all"
+            className="md:hidden p-2 rounded-btn text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
             onClick={() => setMenuOpen(!menuOpen)}
           >
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -213,7 +216,7 @@ export default function Navbar() {
               iconSize={18}
               gapClassName="gap-3"
               onClick={() => setMenuOpen(false)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-btn text-base font-semibold transition-all ${pathname === href
+              className={`flex items-center gap-3 px-4 py-3 rounded-btn text-base font-semibold transition-colors ${pathname === href
                 ? "bg-primary-50 text-primary-700"
                 : "text-ink-muted hover:text-ink hover:bg-surface-hover"
                 }`}
@@ -225,7 +228,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setStatsMobileOpen((v) => !v)}
-              className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-btn text-base font-semibold transition-all ${isStatsActive
+              className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-btn text-base font-semibold transition-colors ${isStatsActive
                 ? "bg-primary-50 text-primary-700"
                 : "text-ink-muted hover:text-ink hover:bg-surface-hover"
                 }`}
@@ -255,7 +258,7 @@ export default function Navbar() {
                         iconSize={16}
                         gapClassName="gap-3"
                         onClick={() => { setMenuOpen(false); setStatsMobileOpen(false); }}
-                        className="flex items-center gap-3 px-4 py-2.5 rounded-btn text-sm font-semibold text-ink-muted hover:text-ink hover:bg-surface-hover transition-all"
+                        className="flex items-center gap-3 px-4 py-2.5 rounded-btn text-sm font-semibold text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
                       />
                     ))}
                   </div>
@@ -268,7 +271,7 @@ export default function Navbar() {
             {user ? (
               <button
                 onClick={() => { handleSignOut(); setMenuOpen(false); }}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-btn text-base font-semibold text-ink-muted hover:text-danger hover:bg-danger-bg transition-all"
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-btn text-base font-semibold text-ink-muted hover:text-danger hover:bg-danger-bg transition-colors"
               >
                 <LogOut size={18} />
                 ออกจากระบบ
@@ -288,6 +291,6 @@ export default function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </nav>
+    </motion.nav>
   );
 }

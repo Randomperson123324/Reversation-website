@@ -17,8 +17,8 @@ import { motion, AnimatePresence } from "framer-motion";
 // Used only for filter-tab switches, not for the initial skeleton → real-data swap.
 const contentSlideVariants = {
   enter: (dir: number) => ({ x: dir > 0 ? "100%" : "-100%" }),
-  center: { x: 0, transition: { type: "spring" as const, stiffness: 300, damping: 28 } },
-  exit: (dir: number) => ({ x: dir > 0 ? "-100%" : "100%", transition: { duration: 0.2, ease: "easeIn" as const } }),
+  center: { x: 0, transition: { type: "spring" as const, stiffness: 500, damping: 36 } },
+  exit: (dir: number) => ({ x: dir > 0 ? "-100%" : "100%", transition: { duration: 0.12, ease: "easeIn" as const } }),
 };
 
 // Used for the skeleton → real-data swap: no horizontal movement, the outer

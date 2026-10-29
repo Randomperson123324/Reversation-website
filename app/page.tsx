@@ -10,6 +10,7 @@ import { th } from "date-fns/locale";
 import { Reservation, ROOMS, getRoomTheme, getRoomLabel } from "@/types";
 import { getRoomStyle } from "@/lib/roomStyles";
 import Navbar from "@/components/Navbar";
+import UpdateLog from "@/components/UpdateLog";
 import MonthCalendar, { dateTransitionLayoutId } from "@/components/MonthCalendar";
 import { Plus, Calendar, BarChart3, Clock, UserRoundCheck } from "lucide-react";
 import { motion } from "framer-motion";
@@ -306,7 +307,9 @@ export default function HomePage() {
                 onDoubleClickDate={(day) => {
                   if (isTransitioning) return;
                   const href = `/reserve?date=${format(day, "yyyy-MM-dd")}&step=2`;
-                  beginTransition({ id: dateTransitionLayoutId(day), href, label: "จองห้องประชุม", icon: Plus });
+                  const id = dateTransitionLayoutId(day);
+                  const rect = document.querySelector(`[data-date-transition="${id}"]`)?.getBoundingClientRect();
+                  beginTransition({ id, href, label: "จองห้องประชุม", icon: Plus, rect });
                   router.push(href);
                 }}
                 enableDateTransition
@@ -320,7 +323,10 @@ export default function HomePage() {
 
       <footer className="border-t border-line py-8 flex flex-col items-center justify-center gap-4">
         <Image src="/footer-logo.png" alt="SMC Footer Logo" width={180} height={60} className="object-contain opacity-70" />
-        <p className="text-sm text-ink-subtle text-center">หน่วยเทคโนโลยีการศึกษา 1151</p>
+        <div className="flex flex-col items-center gap-1">
+          <p className="text-sm text-ink-subtle text-center">หน่วยเทคโนโลยีการศึกษา 1151</p>
+          <UpdateLog />
+        </div>
       </footer>
     </div>
   );

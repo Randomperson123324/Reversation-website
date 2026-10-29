@@ -21,8 +21,8 @@ const YEAR_OPTIONS = Array.from({ length: 6 }, (_, i) => todayYear - 1 + i);
     the grid slides fully off/in and bounces into place on arrival. */
 const monthSlideVariants = {
   enter: (dir: number) => ({ x: dir > 0 ? "100%" : "-100%" }),
-  center: { x: 0, transition: { type: "spring" as const, stiffness: 300, damping: 28 } },
-  exit: (dir: number) => ({ x: dir > 0 ? "-100%" : "100%", transition: { duration: 0.2, ease: "easeIn" as const } }),
+  center: { x: 0, transition: { type: "spring" as const, stiffness: 500, damping: 36 } },
+  exit: (dir: number) => ({ x: dir > 0 ? "-100%" : "100%", transition: { duration: 0.12, ease: "easeIn" as const } }),
 };
 
 /** Same tint formula used for every density cell and the legend swatches, kept in one place. */
@@ -40,9 +40,9 @@ const intensityBg = (intensity: number) =>
 export const dayLayoutId = (date: Date) => `density-day-${format(date, "yyyy-MM-dd")}`;
 
 /**
- * Shared layoutId for a plain-mode day cell, used only when `enableDateTransition`
- * is on (home page). Lets the double-clicked day cell itself be the element that
- * morphs into PageTransition's centered overlay, same mechanism as TransitionLink.
+ * Id for a plain-mode day cell, used only when `enableDateTransition` is on
+ * (home page). Marks the double-clicked day's number so PageTransition's
+ * centered label flies in from it, same as from a TransitionLink.
  */
 export const dateTransitionLayoutId = (date: Date) => `date-transition-${format(date, "yyyy-MM-dd")}`;
 
@@ -76,6 +76,7 @@ function MonthYearDropdown({
     <div className="relative" ref={ref}>
       <button
         type="button"
+        data-enter-native
         onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-1 text-ink font-display font-bold text-lg sm:text-3xl rounded-btn px-1.5 sm:px-2 py-1 hover:bg-surface-hover transition-all cursor-pointer"
       >
@@ -102,6 +103,7 @@ function MonthYearDropdown({
                 <button
                   key={o.value}
                   type="button"
+                  data-enter-native
                   onClick={() => { onChange(o.value); setOpen(false); }}
                   className={`w-full text-left whitespace-nowrap px-3 py-1.5 sm:px-4 sm:py-2 text-base sm:text-lg font-semibold transition-all ${o.value === value ? "text-primary-600 bg-primary-50" : "text-ink-muted hover:text-ink hover:bg-surface-hover"
                     }`}
@@ -312,9 +314,10 @@ export default function MonthCalendar({
             >
               {enableDateTransition ? (
                 <motion.span
-                  layoutId={dateTransitionLayoutId(day)}
+                  // Marks where PageTransition's label flies in from.
+                  data-date-transition={dateTransitionLayoutId(day)}
                   animate={{ opacity: pendingId === dateTransitionLayoutId(day) ? 0 : 1 }}
-                  transition={{ duration: 0.3 }}
+                  transition={{ duration: pendingId === dateTransitionLayoutId(day) ? 0 : 0.3 }}
                 >
                   {format(day, "d")}
                 </motion.span>
