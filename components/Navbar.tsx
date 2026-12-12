@@ -9,6 +9,7 @@ import { User } from "@supabase/supabase-js";
 import { Calendar, BarChart3, CalendarRange, Plus, Menu, X, LogOut, LogIn, UserRoundCheck, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
+import { useDropdownMotion } from "@/lib/dropdownMotion";
 
 const STATS_OPTIONS = [
   { href: "/statistics?view=month", label: "สรุปรายเดือน", icon: Calendar },
@@ -22,6 +23,7 @@ export default function Navbar() {
   const [statsOpen, setStatsOpen] = useState(false);
   const [statsMobileOpen, setStatsMobileOpen] = useState(false);
   const statsRef = useRef<HTMLDivElement>(null);
+  const dropdown = useDropdownMotion();
   const router = useRouter();
   const pathname = usePathname();
   const supabase = createClient();
@@ -67,77 +69,59 @@ export default function Navbar() {
     // against it, not the page, so scrolling doesn't read as them moving.
     <motion.nav
       layoutRoot
-      className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ${scrolled ? "bg-surface/95 backdrop-blur-sm border-b border-line shadow-card" : "bg-transparent"
-        }`}
+      className={`fixed left-0 right-0 top-0 z-50 border-b bg-paper transition-[border-color] duration-short ${scrolled ? "border-rule-2" : "border-transparent"}`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16">
+      <div className="wrap">
+        <div className="flex h-16 items-center justify-between gap-3">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden">
-              <Image src="/icon-logo.png" alt="SMC Logo" width={32} height={32} className="w-full h-full object-cover" />
-            </div>
-            <span className="font-display font-bold text-2xl hidden sm:block text-ink">
-              SMC <span className="text-primary-600">Booking</span>
-            </span>
+          <Link href="/" className="flex min-h-[44px] flex-shrink-0 items-center gap-2 no-underline">
+            <Image src="/icon-logo.png" alt="SMC Logo" width={32} height={32} className="h-8 w-8 rounded-input object-cover" />
+            <span className="whitespace-nowrap font-display text-xl font-semibold text-ink">SMC Booking</span>
           </Link>
 
           {/* Desktop nav */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden items-center gap-1 lg:flex">
             {navLinks.map(({ href, label, icon: Icon }) => (
               <TransitionLink
                 key={href}
                 href={href}
                 label={label}
                 icon={Icon}
-                iconSize={21}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-btn text-lg font-bold transition-colors ${pathname === href
-                  ? "bg-primary-50 text-primary-700 border border-primary-200"
-                  : "text-ink-muted hover:text-ink hover:bg-surface-hover"
-                  }`}
+                iconSize={18}
+                className={`nav-item ${pathname === href ? "nav-item--here" : ""}`}
               />
             ))}
 
-            {/* สถิติการจอง — expands down into month/year choices */}
+            {/* สถิติการจอง: opens the month/year choices */}
             <div className="relative" ref={statsRef}>
               <button
                 type="button"
+                aria-expanded={statsOpen}
                 onClick={() => setStatsOpen((v) => !v)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-btn text-lg font-bold transition-colors ${isStatsActive
-                  ? "bg-primary-50 text-primary-700 border border-primary-200"
-                  : "text-ink-muted hover:text-ink hover:bg-surface-hover"
-                  }`}
+                className={`nav-item ${isStatsActive ? "nav-item--here" : ""}`}
               >
-                <BarChart3 size={21} />
+                <BarChart3 size={18} aria-hidden="true" />
                 สถิติการจอง
-                <ChevronDown size={16} className={`transition-transform duration-200 ${statsOpen ? "rotate-180" : ""}`} />
+                <ChevronDown size={16} aria-hidden="true" className={`transition-transform duration-short ${statsOpen ? "rotate-180" : ""}`} />
               </button>
 
-              {/* Expand/collapse: height animates from 0 to its natural content
-                  height instead of just appearing, matching the calendar's
-                  month/year dropdown. overflow-hidden clips it during the
-                  grow/shrink (and keeps the rounded corners clean). */}
               <AnimatePresence>
                 {statsOpen && (
-                  <motion.div
-                    initial={{ height: 0 }}
-                    animate={{ height: "auto" }}
-                    exit={{ height: 0 }}
-                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                    className="absolute left-0 top-full mt-2 w-56 overflow-hidden card rounded-btn z-50"
-                  >
-                    {STATS_OPTIONS.map(({ href, label, icon: Icon }) => (
-                      <TransitionLink
-                        key={href}
-                        href={href}
-                        label={label}
-                        icon={Icon}
-                        iconSize={18}
-                        gapClassName="gap-3"
-                        onClick={() => setStatsOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 text-base font-semibold text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
-                      />
-                    ))}
+                  <motion.div {...dropdown} className="stock absolute left-0 top-full z-50 mt-2 w-56 overflow-hidden">
+                    <div className="p-1">
+                      {STATS_OPTIONS.map(({ href, label, icon: Icon }) => (
+                        <TransitionLink
+                          key={href}
+                          href={href}
+                          label={label}
+                          icon={Icon}
+                          iconSize={18}
+                          gapClassName="gap-3"
+                          onClick={() => setStatsOpen(false)}
+                          className="nav-item focus-visible:-outline-offset-2"
+                        />
+                      ))}
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -145,41 +129,29 @@ export default function Navbar() {
           </div>
 
           {/* User actions */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden items-center gap-2 lg:flex">
             {user ? (
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-muted border border-line">
+              <>
+                <div className="flex items-center gap-2" title={user.user_metadata?.full_name || user.email}>
                   {user.user_metadata?.avatar_url ? (
-                    <Image
-                      src={user.user_metadata.avatar_url}
-                      alt="avatar"
-                      width={24}
-                      height={24}
-                      className="rounded-full"
-                    />
+                    <Image src={user.user_metadata.avatar_url} alt="avatar" width={28} height={28} className="rounded-full" />
                   ) : (
-                    <div className="w-6 h-6 rounded-full bg-primary-600 flex items-center justify-center text-xs font-bold text-ink-inverse">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-rule-2 text-sm font-medium">
                       {(user.user_metadata?.full_name || user.email || "U")[0].toUpperCase()}
-                    </div>
+                    </span>
                   )}
-                  <span className="text-base font-semibold text-ink max-w-[150px] truncate">
+                  <span className="hidden max-w-[130px] truncate text-sm font-medium text-ink xl:block">
                     {user.user_metadata?.full_name || user.email}
                   </span>
                 </div>
-                <button
-                  onClick={handleSignOut}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-btn text-base font-semibold text-ink-muted hover:text-danger hover:bg-danger-bg border border-transparent hover:border-danger-line transition-colors"
-                >
-                  <LogOut size={16} />
+                <button type="button" onClick={handleSignOut} className="btn btn-quiet px-2 text-sm">
+                  <LogOut size={16} aria-hidden="true" />
                   ออกจากระบบ
                 </button>
-              </div>
+              </>
             ) : (
-              <Link
-                href="/auth/login"
-                className="flex items-center gap-2 px-5 py-2.5 btn-primary text-lg font-bold"
-              >
-                <LogIn size={17} />
+              <Link href="/auth/login" className="btn btn-ink">
+                <LogIn size={16} aria-hidden="true" />
                 เข้าสู่ระบบ
               </Link>
             )}
@@ -187,107 +159,86 @@ export default function Navbar() {
 
           {/* Mobile menu button */}
           <button
-            className="md:hidden p-2 rounded-btn text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
+            type="button"
+            aria-label="เมนู"
+            aria-expanded={menuOpen}
+            className="btn btn-quiet btn-icon lg:hidden"
             onClick={() => setMenuOpen(!menuOpen)}
           >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile menu — expand/collapse: same height-from-0-to-auto treatment as
-          the สถิติการจอง dropdown and the calendar's month/year picker. */}
+      {/* Mobile menu */}
       <AnimatePresence>
         {menuOpen && (
-          <motion.div
-            initial={{ height: 0 }}
-            animate={{ height: "auto" }}
-            exit={{ height: 0 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="md:hidden overflow-hidden bg-surface border-t border-line"
-          >
-          <div className="px-4 py-4 space-y-1">
-          {navLinks.map(({ href, label, icon: Icon }) => (
-            <TransitionLink
-              key={href}
-              href={href}
-              label={label}
-              icon={Icon}
-              iconSize={18}
-              gapClassName="gap-3"
-              onClick={() => setMenuOpen(false)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-btn text-base font-semibold transition-colors ${pathname === href
-                ? "bg-primary-50 text-primary-700"
-                : "text-ink-muted hover:text-ink hover:bg-surface-hover"
-                }`}
-            />
-          ))}
+          <motion.div {...dropdown} className="overflow-hidden border-b border-t border-rule bg-paper lg:hidden">
+            <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto">
+              <div className="space-y-1 px-4 py-3">
+                {navLinks.map(({ href, label, icon: Icon }) => (
+                  <TransitionLink
+                    key={href}
+                    href={href}
+                    label={label}
+                    icon={Icon}
+                    iconSize={18}
+                    gapClassName="gap-3"
+                    onClick={() => setMenuOpen(false)}
+                    className={`nav-item min-h-[44px] ${pathname === href ? "nav-item--here" : ""}`}
+                  />
+                ))}
 
-          {/* สถิติการจอง — expands down into month/year choices */}
-          <div>
-            <button
-              type="button"
-              onClick={() => setStatsMobileOpen((v) => !v)}
-              className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-btn text-base font-semibold transition-colors ${isStatsActive
-                ? "bg-primary-50 text-primary-700"
-                : "text-ink-muted hover:text-ink hover:bg-surface-hover"
-                }`}
-            >
-              <span className="flex items-center gap-3">
-                <BarChart3 size={18} />
-                สถิติการจอง
-              </span>
-              <ChevronDown size={16} className={`transition-transform duration-200 ${statsMobileOpen ? "rotate-180" : ""}`} />
-            </button>
-            <AnimatePresence>
-              {statsMobileOpen && (
-                <motion.div
-                  initial={{ height: 0 }}
-                  animate={{ height: "auto" }}
-                  exit={{ height: 0 }}
-                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                  className="overflow-hidden"
-                >
-                  <div className="pl-4 mt-1 space-y-1">
-                    {STATS_OPTIONS.map(({ href, label, icon: Icon }) => (
-                      <TransitionLink
-                        key={href}
-                        href={href}
-                        label={label}
-                        icon={Icon}
-                        iconSize={16}
-                        gapClassName="gap-3"
-                        onClick={() => { setMenuOpen(false); setStatsMobileOpen(false); }}
-                        className="flex items-center gap-3 px-4 py-2.5 rounded-btn text-sm font-semibold text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
-                      />
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                <div>
+                  <button
+                    type="button"
+                    aria-expanded={statsMobileOpen}
+                    onClick={() => setStatsMobileOpen((v) => !v)}
+                    className={`nav-item min-h-[44px] w-full justify-between ${isStatsActive ? "nav-item--here" : ""}`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <BarChart3 size={18} aria-hidden="true" />
+                      สถิติการจอง
+                    </span>
+                    <ChevronDown size={16} aria-hidden="true" className={`transition-transform duration-short ${statsMobileOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  <AnimatePresence>
+                    {statsMobileOpen && (
+                      <motion.div {...dropdown} className="overflow-hidden">
+                        <div className="mt-1 space-y-1 pl-4">
+                          {STATS_OPTIONS.map(({ href, label, icon: Icon }) => (
+                            <TransitionLink
+                              key={href}
+                              href={href}
+                              label={label}
+                              icon={Icon}
+                              iconSize={16}
+                              gapClassName="gap-3"
+                              onClick={() => { setMenuOpen(false); setStatsMobileOpen(false); }}
+                              className="nav-item min-h-[44px] focus-visible:-outline-offset-2"
+                            />
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
 
-          <div className="pt-2 border-t border-line">
-            {user ? (
-              <button
-                onClick={() => { handleSignOut(); setMenuOpen(false); }}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-btn text-base font-semibold text-ink-muted hover:text-danger hover:bg-danger-bg transition-colors"
-              >
-                <LogOut size={18} />
-                ออกจากระบบ
-              </button>
-            ) : (
-              <Link
-                href="/auth/login"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 text-base btn-primary font-bold"
-              >
-                <LogIn size={18} />
-                เข้าสู่ระบบ
-              </Link>
-            )}
-          </div>
-          </div>
+                <div className="border-t border-rule pt-3">
+                  {user ? (
+                    <button type="button" onClick={() => { handleSignOut(); setMenuOpen(false); }} className="btn btn-lg w-full">
+                      <LogOut size={18} aria-hidden="true" />
+                      ออกจากระบบ
+                    </button>
+                  ) : (
+                    <Link href="/auth/login" onClick={() => setMenuOpen(false)} className="btn btn-ink btn-lg w-full">
+                      <LogIn size={18} aria-hidden="true" />
+                      เข้าสู่ระบบ
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

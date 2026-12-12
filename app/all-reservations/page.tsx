@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Navbar from "@/components/Navbar";
+import PageHeader from "@/components/PageHeader";
 import { createClient } from "@/lib/supabase/client";
 import { isBefore } from "date-fns";
 import { Reservation } from "@/types";
@@ -101,34 +102,25 @@ export default function AllReservationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app">
+    <div className="min-h-[100dvh]">
       <Navbar />
 
-      <div className="pt-16">
-        {/* Header */}
-        <div className="relative overflow-hidden bg-hero-gradient">
-          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 py-10">
-            <h1 className="page-title text-ink mb-2">
-              การจองทั้งหมด
-            </h1>
-            <p className="text-ink-muted text-lg font-medium">ดูรายการจองห้องประชุมทั้งหมดในระบบ</p>
-          </div>
-        </div>
+      <main className="pt-16">
+        <div className="wrap wrap--narrow pb-16">
+          <PageHeader title="การจองทั้งหมด" lead="ดูรายการจองห้องประชุมทั้งหมดในระบบ" />
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16">
           {/* Controls: Search and Filters */}
-          <div className="flex flex-col md:flex-row gap-4 mb-3">
-            <div className="flex-1 space-y-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle" size={20} />
-                <input
-                  type="text"
-                  placeholder="ค้นหาชื่อการจอง, ผู้จอง..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full py-2.5 pl-10 pr-4 text-base rounded-xl input-field"
-                />
-              </div>
+          <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={18} aria-hidden="true" />
+              <input
+                type="text"
+                aria-label="ค้นหาชื่อการจอง, ผู้จอง"
+                placeholder="ค้นหาชื่อการจอง, ผู้จอง…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="field !pl-10"
+              />
             </div>
 
             <FilterTabs value={filter} onChange={handleFilterChange} counts={filterCounts} />
@@ -143,7 +135,7 @@ export default function AllReservationsPage() {
           {/* overflow-x-hidden clips the slide so it never creates a page-wide horizontal
               scrollbar — the slide only crosses within this single container, unlike the
               reserve page's cross-section morph, so clipping here is safe. */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="overflow-x-hidden">
+          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="-mx-3 overflow-x-clip px-3 pb-3">
             <AnimatePresence mode="wait" custom={filterDirectionRef.current}>
               {loading ? (
                 <motion.div key="loading" variants={loadFadeVariants} initial="enter" animate="center" exit="exit" className="space-y-4">
@@ -152,10 +144,10 @@ export default function AllReservationsPage() {
                   ))}
                 </motion.div>
               ) : filteredReservations.length === 0 ? (
-                <motion.div key={`empty-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="text-center py-20 card rounded-2xl">
-                  <Calendar size={52} className="text-ink-subtle mx-auto mb-4" />
-                  <h3 className="text-ink-muted mb-2">ไม่พบการจอง</h3>
-                  <p className="text-ink-subtle text-base mb-6">ไม่มีรายการในหมวดนี้หรือคำค้นหาของคุณ</p>
+                <motion.div key={`empty-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="stock px-4 py-16 text-center">
+                  <Calendar size={40} aria-hidden="true" className="mx-auto mb-3 text-muted" />
+                  <h2 className="mb-1">ไม่พบการจอง</h2>
+                  <p className="text-muted">ไม่มีรายการในหมวดนี้หรือคำค้นหาของคุณ</p>
                 </motion.div>
               ) : (
                 <motion.div key={`list-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="space-y-4">
@@ -167,7 +159,7 @@ export default function AllReservationsPage() {
             </AnimatePresence>
           </motion.div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

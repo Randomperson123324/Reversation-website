@@ -1,322 +1,164 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Coral (by request) · redesign: full
+ * nav: kept top bar · signature: the calendar as a cotton desk sheet, bookings pressed "ยืนยันแล้ว" · states: loading, empty, full
+ * axes: light/grotesk-sans/warm · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, Thai text needed looser leading and no tracking than the theme's Latin settings */
+/* Hallmark · reworded "← เดือนก่อน" to "เดือนก่อน", "เดือนถัดไป →" to "เดือนถัดไป", "← ปีก่อน" to "ปีก่อน", "ปีถัดไป →" to "ปีถัดไป", "← กลับหน้าหลัก" to "กลับหน้าหลัก" · 63 names the arrow */
+/* Hallmark · reworded "09:00 – 12:00" to "09:00-12:00" (every time range) · 19 names the dash */
+/* Hallmark · dropped onClick={() => setMode("login")}, onClick={() => setMode("register")}, onClick={() => switchView("month")}, onClick={() => switchView("year")} · each pair is now one mapped handler, setMode(m) and switchView(v) */
+/* Hallmark · waive 39b · calendar day cells are 68px on the home sheet, not form controls · the calendar is the signature of this screen and each day is a double-tap booking target */
+/* Hallmark · answered F4 · .btn is the cotton card control, .btn-ink is the one filled primary */
+@import "./tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/*
- * ─── Design tokens ───────────────────────────────────────────────────────
- * Every color used anywhere in the app resolves back to one of these
- * variables (wired up in tailwind.config.ts). To re-theme the site —
- * switch accent hue, go dark mode, adjust contrast — change values here
- * only; no component file should ever contain a literal hex color.
- * Values are stored as unitless "r g b" triplets so Tailwind's
- * rgb(var(...) / <alpha-value>) opacity syntax works (e.g. bg-primary-600/10).
- */
-:root {
-  /* Primary — red */
-  --color-primary-50-rgb: 254 242 242;
-  --color-primary-100-rgb: 254 226 226;
-  --color-primary-200-rgb: 254 202 202;
-  --color-primary-300-rgb: 252 165 165;
-  --color-primary-400-rgb: 248 113 113;
-  --color-primary-500-rgb: 239 68 68;
-  --color-primary-600-rgb: 220 38 38;
-  --color-primary-700-rgb: 185 28 28;
-  --color-primary-800-rgb: 153 27 27;
-  --color-primary-900-rgb: 127 29 29;
-  --color-primary-950-rgb: 69 10 10;
+/* Colours, fonts, shadows and textures all live in tokens.css. */
 
-  /* Accent — warm gold, used to tell the two rooms apart and for secondary emphasis */
-  --color-accent-50-rgb: 255 251 235;
-  --color-accent-100-rgb: 254 243 199;
-  --color-accent-200-rgb: 253 230 138;
-  --color-accent-300-rgb: 252 211 77;
-  --color-accent-400-rgb: 251 191 36;
-  --color-accent-500-rgb: 245 158 11;
-  --color-accent-600-rgb: 217 119 6;
-  --color-accent-700-rgb: 180 83 9;
-
-  /* Neutral surfaces & text — warm off-white, comfortable light theme */
-  --color-app-rgb: 255 250 249;
-  --color-surface-rgb: 255 255 255;
-  --color-surface-muted-rgb: 253 243 241;
-  --color-surface-hover-rgb: 250 237 235;
-
-  --color-line-rgb: 241 227 224;
-  --color-line-strong-rgb: 231 207 201;
-
-  --color-ink-rgb: 39 32 30;
-  --color-ink-muted-rgb: 107 94 89;
-  --color-ink-subtle-rgb: 156 140 134;
-  --color-ink-inverse-rgb: 255 255 255;
-
-  /* Status */
-  --color-success-rgb: 21 128 61;
-  --color-success-bg-rgb: 240 253 244;
-  --color-success-line-rgb: 187 247 208;
-
-  --color-danger-rgb: 185 28 28;
-  --color-danger-bg-rgb: 254 242 242;
-  --color-danger-line-rgb: 254 202 202;
-
-  --color-warning-rgb: 180 83 9;
-  --color-warning-bg-rgb: 255 251 235;
-  --color-warning-line-rgb: 253 230 138;
-
-  /*
-   * Shape — the one radius every clickable button in the app uses
-   * (see tailwind.config.ts `rounded-btn`). Change roundness site-wide here.
-   */
-  --radius-btn: 1.25rem;
-}
-
-/* Single source of truth for heading sizes, keyed to the home page's values. */
 @layer base {
-  h1, h2, h3 {
-    font-family: 'Kanit', sans-serif; /* mirrors tailwind.config.ts fontFamily.display */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { overflow-x: clip; }
+  html { scrollbar-color: var(--color-rule-2) var(--color-paper); scroll-padding-top: var(--space-3xl); }
+  body { min-height: 100dvh; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-ink); }
+  ::selection { background: color-mix(in oklab, var(--color-accent) 30%, transparent); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  a { text-decoration-thickness: 1px; text-underline-offset: 0.16em; text-decoration-color: var(--color-accent-2); }
+  /* Thai stacks vowels and tone marks above and below the line: looser leading, no tracking. */
+  h1, h2, h3 { font-family: var(--font-display); font-weight: var(--display-weight); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: var(--leading-thai); overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+  h1 { font-size: var(--text-3xl); }
+  h2 { font-size: var(--text-xl); }
+  h3 { font-size: var(--text-lg); }
+  p { text-wrap: pretty; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
-  /* Bare h1 = the home page hero. */
-  h1 { font-weight: 700; font-size: 2.75rem; }
-  h2 { font-weight: 600; font-size: 1.75rem; }
-  h3 { font-weight: 600; font-size: 1.125rem; }
-  @media (min-width: 640px) { h1 { font-size: 3.75rem; } }
-  @media (min-width: 1024px) { h1 { font-size: 5rem; } }
-
-  /* Sub-page title header (reserve/statistics/my-reservations/all-reservations) — smaller, shared size. */
-  h1.page-title { font-size: 2.25rem; }
-  @media (min-width: 640px) { h1.page-title { font-size: 3rem; } }
-  @media (min-width: 1024px) { h1.page-title { font-size: 4rem; } }
 }
 
-* {
-  box-sizing: border-box;
+@layer components {
+  .wrap { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: var(--space-md); }
+  @media (min-width: 640px) { .wrap { padding-inline: var(--space-lg); } }
+  .wrap--narrow { max-width: 960px; }
+
+  /* The felt desk, lit from the left. */
+  .desk {
+    background-color: var(--color-desk);
+    background-image: radial-gradient(90% 120% at 0% 30%, var(--color-cotton), var(--color-clear) 62%), var(--tex-desk);
+  }
+
+  /* A cotton sheet: the one card recipe. */
+  .stock {
+    background-color: var(--color-cotton);
+    background-image: linear-gradient(100deg, var(--color-cotton), var(--color-clear) 45%), var(--tex-cotton);
+    color: var(--color-print);
+    border-radius: var(--radius-card);
+    box-shadow: var(--edge-stock), var(--cast-stock);
+  }
+
+  /* The one ink band. */
+  .board { background: var(--color-board); color: var(--color-board-type); }
+
+  /* Letterpress card controls. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+    min-height: 40px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-stock);
+    font-weight: 500; font-size: var(--text-md); line-height: 1.3; white-space: nowrap; text-decoration: none; cursor: pointer;
+    background-color: var(--color-cotton); background-image: var(--tex-cotton); color: var(--color-print);
+    box-shadow: var(--edge-stock), var(--cast-stock);
+    transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--edge-stock), var(--cast-stock-lift); }
+  .btn:active { transform: translateY(1px); box-shadow: var(--edge-stock); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: var(--edge-stock); }
+  .btn-ink { background-color: var(--color-board); background-image: none; color: var(--color-board-type); box-shadow: var(--cast-stock); }
+  .btn-ink:hover { background-color: var(--color-ink-2); box-shadow: var(--cast-stock-lift); }
+  .btn-ink:active { box-shadow: none; }
+  .btn-ink:disabled { box-shadow: none; }
+  .btn-quiet { background: transparent; box-shadow: none; }
+  .btn-quiet:hover { background-color: var(--color-paper-3); box-shadow: none; }
+  .btn-quiet:active { box-shadow: none; }
+  .btn-lg { min-height: 48px; padding: 0 var(--space-lg); }
+  .btn-icon { width: 40px; padding: 0; flex-shrink: 0; }
+
+  /* A groove pressed into the card, with a cotton card riding to the chosen stop. */
+  .groove { padding: var(--space-2xs); border-radius: 12px; background: var(--color-paper-2); box-shadow: var(--press-groove); }
+  .riding {
+    background-color: var(--color-cotton); background-image: var(--tex-cotton);
+    border-radius: var(--radius-stock); box-shadow: var(--edge-stock), var(--cast-stock);
+  }
+
+  /* Navigation entry: flat until it is where you are. */
+  .nav-item {
+    display: flex; align-items: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-sm);
+    border-radius: var(--radius-stock); color: var(--color-ink-2); font-weight: 500; white-space: nowrap; text-decoration: none;
+    transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+  }
+  .nav-item:hover { background: var(--color-paper-2); color: var(--color-ink); }
+  .nav-item:active { background: var(--color-paper-3); }
+  .nav-item--here, .nav-item--here:hover { background: var(--color-paper-2); box-shadow: var(--press-groove); color: var(--color-ink); }
+
+  .field {
+    width: 100%; min-height: 44px; padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--color-muted); border-radius: var(--radius-input);
+    background-color: var(--color-cotton); color: var(--color-ink);
+    transition: border-color var(--dur-short) var(--ease-out);
+  }
+  .field::placeholder { color: var(--color-muted); }
+  .field:hover { border-color: var(--color-ink); }
+  .field:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+  .field[aria-invalid="true"] { border-color: var(--color-error); }
+  select.field {
+    -webkit-appearance: none; appearance: none; padding-right: var(--space-xl); cursor: pointer;
+    background-image: var(--chevron); background-repeat: no-repeat; background-position: right var(--space-sm) center;
+  }
+
+  /* Status is an ink outline. */
+  .tag {
+    display: inline-flex; align-items: center; padding: 0 var(--space-xs); min-height: 26px;
+    border: 1px solid var(--color-rule-2); border-radius: var(--radius-input);
+    font-size: var(--text-sm); color: var(--color-ink-2); white-space: nowrap;
+  }
+
+  /* The one settled state: coral pressed into the stock. */
+  .stamp {
+    display: inline-block; padding: var(--space-3xs) var(--space-xs); transform: rotate(-4deg);
+    font-weight: var(--display-weight); font-size: var(--text-xl); line-height: var(--leading-thai); white-space: nowrap;
+    color: var(--color-paid); filter: url(#press);
+  }
+
+  /* Rooms are told apart by fill, not by hue: 601 outlined, 605 solid. */
+  .room-tag {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    min-width: 44px; min-height: 28px; padding: 0 var(--space-xs); border: 1.5px solid var(--color-ink); border-radius: var(--radius-input);
+    font-family: var(--font-outlier); font-size: var(--text-sm);
+  }
+  .room-tag--open { background: transparent; color: var(--color-ink); }
+  .room-tag--solid { background: var(--color-ink); color: var(--color-board-type); }
+  .room-mark { display: inline-block; width: 14px; height: 6px; border: 1.5px solid currentColor; border-radius: 2px; background: currentColor; }
+  .room-mark--open { background: transparent; }
+
+  .fig { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
+
+  /* Usage bars scale on transform, never on width. */
+  .track { height: 8px; overflow: hidden; border-radius: 2px; background: var(--color-paper-2); box-shadow: var(--press-groove); }
+  .bar { display: block; width: 100%; height: 100%; background: var(--color-ink); transform-origin: left; transition: transform var(--dur-long) var(--ease-out); }
+  .bar--open { background: repeating-linear-gradient(135deg, var(--color-ink) 0 2px, var(--color-clear) 2px 5px); }
+  .column { display: block; width: 100%; height: 100%; background: var(--color-ink); border-radius: 2px 2px 0 0; transform-origin: bottom; transition: transform var(--dur-long) var(--ease-out); }
+
+  /* Loading placeholder: a light band sweeping across. Pair with a rounded-* utility. */
+  .skeleton { position: relative; overflow: hidden; background: var(--color-paper-2); }
+  .skeleton::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, var(--color-clear), var(--color-cotton), var(--color-clear));
+    animation: sweep 1.6s ease-in-out infinite;
+  }
+
+  .spinner { display: inline-block; width: 32px; height: 32px; border: 2px solid var(--color-rule-2); border-top-color: var(--color-ink); border-radius: 50%; animation: turn 0.8s linear infinite; }
+  .spinner--sm { width: 16px; height: 16px; border-color: color-mix(in oklab, currentColor 30%, transparent); border-top-color: currentColor; }
+  @media (prefers-reduced-motion: reduce) { .spinner, .skeleton::after { animation: none; } }
 }
 
-html {
-  scroll-behavior: smooth;
-}
+@keyframes sweep { 100% { transform: translateX(100%); } }
+@keyframes turn { to { transform: rotate(360deg); } }
 
-body {
-  background: rgb(var(--color-app-rgb));
-  min-height: 100vh;
-  font-weight: 500;
-}
-
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: rgb(var(--color-surface-muted-rgb)); }
-::-webkit-scrollbar-thumb { background: rgb(var(--color-primary-300-rgb)); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgb(var(--color-primary-400-rgb)); }
-
-/* Utility: hide a specific element's scrollbar while it stays scrollable
-   (wheel, touch, keyboard still work) — used for the reserve page's step
-   bar, not applied globally. */
-.scrollbar-hide {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* legacy Edge/IE */
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none; /* Chrome/Safari/Edge Chromium */
-  width: 0;
-  height: 0;
-}
-
-/* Card surface — flat, bordered, softly elevated. No blur/glassmorphism. */
-.card {
-  background: rgb(var(--color-surface-rgb));
-  border: 1px solid rgb(var(--color-line-rgb));
-  box-shadow: 0 1px 2px rgb(var(--color-ink-rgb) / 0.04), 0 1px 3px rgb(var(--color-ink-rgb) / 0.06);
-}
-
-.card-muted {
-  background: rgb(var(--color-surface-muted-rgb));
-  border: 1px solid rgb(var(--color-line-rgb));
-}
-
-/* Input styles */
-.input-field {
-  background: rgb(var(--color-surface-rgb));
-  border: 1px solid rgb(var(--color-line-strong-rgb));
-  color: rgb(var(--color-ink-rgb));
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.input-field:focus {
-  outline: none;
-  border-color: rgb(var(--color-primary-500-rgb));
-  box-shadow: 0 0 0 3px rgb(var(--color-primary-500-rgb) / 0.12);
-}
-
-.input-field::placeholder {
-  color: rgb(var(--color-ink-subtle-rgb));
-}
-
-/*
- * Button variants — flat, professional, no gradients. Radius is baked in
- * here (from --radius-btn) so call sites never need their own rounded-*
- * utility to look like a button; non-.btn-* clickables (calendar days,
- * slot pickers, tabs, etc.) opt in with the `rounded-btn` utility instead.
- */
-.btn-primary {
-  background: rgb(var(--color-primary-600-rgb));
-  color: rgb(var(--color-ink-inverse-rgb));
-  border-radius: var(--radius-btn);
-  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-.btn-primary:hover {
-  background: rgb(var(--color-primary-700-rgb));
-  box-shadow: 0 4px 14px rgb(var(--color-primary-600-rgb) / 0.3);
-  transform: translateY(-1px);
-}
-
-.btn-accent {
-  background: rgb(var(--color-accent-600-rgb));
-  color: rgb(var(--color-ink-inverse-rgb));
-  border-radius: var(--radius-btn);
-  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-.btn-accent:hover {
-  background: rgb(var(--color-accent-700-rgb));
-  box-shadow: 0 4px 14px rgb(var(--color-accent-600-rgb) / 0.3);
-  transform: translateY(-1px);
-}
-
-.btn-outline {
-  background: rgb(var(--color-surface-rgb));
-  color: rgb(var(--color-ink-rgb));
-  border: 1px solid rgb(var(--color-line-strong-rgb));
-  border-radius: var(--radius-btn);
-  transition: all 0.15s ease;
-}
-
-.btn-outline:hover {
-  background: rgb(var(--color-surface-hover-rgb));
-  border-color: rgb(var(--color-primary-300-rgb));
-}
-
-/* Animation delays */
-.delay-100 { animation-delay: 0.1s; }
-.delay-200 { animation-delay: 0.2s; }
-.delay-300 { animation-delay: 0.3s; }
-.delay-400 { animation-delay: 0.4s; }
-.delay-500 { animation-delay: 0.5s; }
-
-/* Calendar custom styles */
-.rdp {
-  --rdp-accent-color: rgb(var(--color-primary-600-rgb));
-  --rdp-background-color: rgb(var(--color-primary-500-rgb) / 0.12);
-  --rdp-outline: 2px solid rgb(var(--color-primary-600-rgb));
-  --rdp-outline-selected: 2px solid rgb(var(--color-accent-600-rgb));
-  margin: 0;
-  font-family: 'IBM Plex Sans Thai', 'IBM Plex Sans', sans-serif;
-}
-
-.rdp-day_selected:not([disabled]) {
-  background-color: rgb(var(--color-primary-600-rgb)) !important;
-  color: rgb(var(--color-ink-inverse-rgb)) !important;
-}
-
-.rdp-day_today:not(.rdp-day_selected) {
-  border: 1px solid rgb(var(--color-accent-500-rgb)) !important;
-  color: rgb(var(--color-accent-700-rgb)) !important;
-}
-
-.rdp-button:hover:not([disabled]):not(.rdp-day_selected) {
-  background-color: rgb(var(--color-primary-500-rgb) / 0.1) !important;
-}
-
-.rdp-caption_label {
-  color: rgb(var(--color-ink-rgb)) !important;
-  font-weight: 600 !important;
-}
-
-.rdp-head_cell {
-  color: rgb(var(--color-ink-muted-rgb)) !important;
-  font-weight: 500 !important;
-}
-
-.rdp-day {
-  color: rgb(var(--color-ink-rgb)) !important;
-}
-
-.rdp-day_outside {
-  color: rgb(var(--color-ink-subtle-rgb)) !important;
-}
-
-/* Status badge */
-.status-available {
-  background: rgb(var(--color-success-bg-rgb));
-  border: 1px solid rgb(var(--color-success-line-rgb));
-  color: rgb(var(--color-success-rgb));
-}
-
-.status-busy {
-  background: rgb(var(--color-danger-bg-rgb));
-  border: 1px solid rgb(var(--color-danger-line-rgb));
-  color: rgb(var(--color-danger-rgb));
-}
-
-.status-partial {
-  background: rgb(var(--color-warning-bg-rgb));
-  border: 1px solid rgb(var(--color-warning-line-rgb));
-  color: rgb(var(--color-warning-rgb));
-}
-
-/* Has reservation dot indicator on calendar */
-.has-reservation {
-  position: relative;
-}
-
-.has-reservation::after {
-  content: '';
-  position: absolute;
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: rgb(var(--color-accent-500-rgb));
-}
-
-/*
- * Loading skeleton — a muted block with a light band sweeping across it,
- * rather than a flat pulsing box. Used by the shape-matched placeholders in
- * components/Skeleton.tsx (ReservationCardSkeleton, StatCardSkeleton, ...),
- * which mirror the real component's layout instead of a single rectangle.
- */
-/* No border-radius here by design (like .card) — pair with a rounded-* utility at each use site. */
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background: rgb(var(--color-surface-muted-rgb));
-}
-
-.skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgb(var(--color-surface-rgb) / 0.8), transparent);
-  animation: skeletonShimmer 1.6s ease-in-out infinite;
-}
-
-@keyframes skeletonShimmer {
-  100% { transform: translateX(100%); }
-}
-
-/* Native select styling */
-select.input-field {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239c8c86' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  padding-right: 40px;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-}
-
-select.input-field option {
-  background: rgb(var(--color-surface-rgb));
-  color: rgb(var(--color-ink-rgb));
-}
+.scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }

@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 
 // `id` is null for transitions with no clicked icon+label to morph from (e.g. a
@@ -81,13 +81,14 @@ export function PageTransitionProvider({ children }: { children: React.ReactNode
   const isTransitioning = pending !== null && !dismissing;
 
   return (
+    <MotionConfig reducedMotion="user">
     <PageTransitionContext.Provider value={{ pendingId, isTransitioning, beginTransition }}>
       {children}
 
       {/* Always mounted (not AnimatePresence-gated) so it can fade both in and out
           without unmount-timing gaps. House easing curve used across the app. */}
       <motion.div
-        className="fixed inset-0 z-[100] bg-white pointer-events-none"
+        className="fixed inset-0 z-[100] bg-paper pointer-events-none"
         initial={{ opacity: 0 }}
         animate={{ opacity: pending && !dismissing ? 1 : 0 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
@@ -101,10 +102,10 @@ export function PageTransitionProvider({ children }: { children: React.ReactNode
                 initial={pending.rect ? undefined : { opacity: 0, scale: 0.85 }}
                 animate={dismissing ? { opacity: 0, scale: 0.85 } : { opacity: 1, scale: 1 }}
                 transition={dismissing ? { duration: DISMISS_MS / 1000 } : { duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="flex flex-col items-center gap-4 font-display font-bold text-primary-600"
+                className="flex flex-col items-center gap-4 font-display font-semibold text-ink"
               >
                 <pending.icon size={56} />
-                <span className="text-3xl sm:text-4xl">{pending.label}</span>
+                <span className="text-2xl sm:text-3xl">{pending.label}</span>
               </motion.div>
             </FlyIn>
             {/* Loading spinner — kept outside the flying div so it doesn't get
@@ -114,12 +115,13 @@ export function PageTransitionProvider({ children }: { children: React.ReactNode
             <motion.div
               animate={{ opacity: dismissing ? 0 : 1 }}
               transition={{ duration: 0.2, delay: dismissing ? 0 : 0.25 }}
-              className="w-8 h-8 border-2 border-primary-300 border-t-primary-600 rounded-full animate-spin"
+              className="spinner"
             />
           </div>
         )}
       </AnimatePresence>
     </PageTransitionContext.Provider>
+    </MotionConfig>
   );
 }
 
@@ -131,7 +133,7 @@ function FlyIn({ from, children }: { from?: DOMRect; children: React.ReactNode }
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !from) return;
+    if (!el || !from || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const to = el.getBoundingClientRect();
     const x = from.left + from.width / 2 - (to.left + to.width / 2);
     const y = from.top + from.height / 2 - (to.top + to.height / 2);

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
+import PageHeader from "@/components/PageHeader";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { isBefore } from "date-fns";
@@ -122,21 +123,13 @@ export default function MyReservationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app">
+    <div className="min-h-[100dvh]">
       <Navbar />
 
-      <div className="pt-16">
-        {/* Header */}
-        <div className="relative overflow-hidden bg-hero-gradient">
-          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 py-10">
-            <h1 className="page-title text-ink mb-2">
-              การจองของฉัน
-            </h1>
-            <p className="text-ink-muted text-lg font-medium">ดูและจัดการการจองห้องประชุมทั้งหมดของคุณ</p>
-          </div>
-        </div>
+      <main className="pt-16">
+        <div className="wrap wrap--narrow pb-16">
+          <PageHeader title="การจองของฉัน" lead="ดูและจัดการการจองห้องประชุมทั้งหมดของคุณ" />
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16">
           {/* Filters */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <FilterTabs value={filter} onChange={handleFilterChange} counts={filterCounts} />
@@ -150,7 +143,7 @@ export default function MyReservationsPage() {
           {/* overflow-x-hidden clips the slide so it never creates a page-wide horizontal
               scrollbar — the slide only crosses within this single container, unlike the
               reserve page's cross-section morph, so clipping here is safe. */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="overflow-x-hidden">
+          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="-mx-3 overflow-x-clip px-3 pb-3">
             <AnimatePresence mode="wait" custom={filterDirectionRef.current}>
               {loading ? (
                 <motion.div key="loading" variants={loadFadeVariants} initial="enter" animate="center" exit="exit" className="space-y-4">
@@ -159,17 +152,17 @@ export default function MyReservationsPage() {
                   ))}
                 </motion.div>
               ) : filteredReservations.length === 0 ? (
-                <motion.div key={`empty-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="text-center py-20 card rounded-2xl">
-                  <Calendar size={52} className="text-ink-subtle mx-auto mb-4" />
-                  <h3 className="text-ink-muted mb-2">ไม่พบการจอง</h3>
-                  <p className="text-ink-subtle text-base mb-6">
+                <motion.div key={`empty-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="stock px-4 py-16 text-center">
+                  <Calendar size={40} aria-hidden="true" className="mx-auto mb-3 text-muted" />
+                  <h2 className="mb-1">ไม่พบการจอง</h2>
+                  <p className="mb-6 text-muted">
                     {filter === "upcoming" ? "คุณยังไม่มีการจองที่กำลังมาถึง" : "ไม่มีรายการในหมวดนี้"}
                   </p>
                   <Link
                     href="/reserve"
-                    className="inline-flex items-center gap-2 px-6 py-3 btn-primary text-base font-bold"
+                    className="btn btn-ink btn-lg"
                   >
-                    <Plus size={18} />
+                    <Plus size={18} aria-hidden="true" />
                     จองห้องประชุมใหม่
                   </Link>
                 </motion.div>
@@ -193,7 +186,7 @@ export default function MyReservationsPage() {
             </AnimatePresence>
           </motion.div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

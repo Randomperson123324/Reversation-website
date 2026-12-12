@@ -1,0 +1,32 @@
+/* Intro: outlines connect, the logo colours in, then it rushes past the viewer.
+   Only opacity, transform and the line dashes move. */
+/* Shown only when the script in app/layout.tsx asks for it, before the first paint.
+   It also hides itself by CSS, in case the other scripts are slow to arrive. */
+.intro { display: none; position: fixed; inset: 0; z-index: 200; overflow: hidden; cursor: pointer; animation: vanish 0s linear 2.1s forwards; }
+:global(html[data-intro-play]) .intro { display: block; }
+@keyframes vanish { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { :global(html[data-intro-play]) .intro { display: none; } }
+.back { position: absolute; inset: 0; animation: leave 0.18s linear 1.92s both; }
+.stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.logo { width: min(82vw, 760px); height: auto; overflow: visible; animation: zoom 0.2s cubic-bezier(0.55, 0, 1, 0.45) 1.85s both; }
+
+.outline, .edge { fill: none; stroke: var(--color-accent-2); stroke-linecap: round; stroke-linejoin: round; }
+/* Four dots on each shape grow along its edge until they meet. */
+.outline { stroke-width: 9; stroke-dasharray: 0 0.25; animation: connect 1.2s var(--ease-in-out) both; }
+/* Each heart edge runs from one corner to the next. */
+.edge { stroke-width: 3.2; stroke-dasharray: 0 1; animation: link 1.2s var(--ease-in-out) both; }
+.lines { animation: leave 0.3s linear 1.55s both; }
+.fill { animation: arrive 0.4s linear 1.35s both; }
+
+@media (max-width: 40rem) { .outline { stroke-width: 16; } .edge { stroke-width: 6; } }
+
+@keyframes connect { to { stroke-dasharray: 0.25 0; } }
+@keyframes link { to { stroke-dasharray: 1 0; } }
+@keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes leave { from { opacity: 1; } to { opacity: 0; } }
+/* Starts slowly, gets faster, and is past the viewer 0.2s later. */
+@keyframes zoom {
+  0% { transform: scale(1); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: scale(30); opacity: 0; }
+}

@@ -20,6 +20,7 @@ import {
   Phone, GraduationCap, User, FileText, X, CircleAlert, DoorOpen,
 } from "lucide-react";
 import SortSelect from "@/components/SortSelect";
+import Dropdown from "@/components/Dropdown";
 import { sortReservations, SortKey, SLOT_SORTS } from "@/lib/sortReservations";
 
 const ICON_MAP: Record<string, React.ElementType> = { BarChart2, Projector, Volume2 };
@@ -70,63 +71,62 @@ function RoomSlotGrid({
   const [sort, setSort] = useState<SortKey>("date-asc");
   const slotClass = (slot: string) => {
     const booked = isSlotBooked(slot);
-    if (booked) return "bg-danger-bg border-danger-line text-danger cursor-not-allowed opacity-60";
+    if (booked) return "bg-paper-3 text-muted line-through cursor-not-allowed";
     const inRange = roomTime.start && roomTime.end && slot >= roomTime.start && slot <= roomTime.end;
     const isPending = roomTime.tapStart === slot;
-    if (isPending) return "bg-warning-bg border-warning-line text-warning scale-105 shadow-card";
-    if (inRange) return "bg-primary-600 border-primary-600 text-ink-inverse scale-[1.02]";
-    if (slot === "18:00" && !roomTime.tapStart && !roomTime.start) return "bg-surface-muted border-line text-ink-subtle cursor-not-allowed";
-    return "bg-success-bg border-success-line text-success hover:bg-success-bg hover:border-success hover:scale-105 cursor-pointer";
+    if (isPending) return "riding text-ink outline outline-2 -outline-offset-2 outline-ink";
+    if (inRange) return "board";
+    if (slot === "18:00" && !roomTime.tapStart && !roomTime.start) return "border border-dashed border-rule-2 text-muted cursor-not-allowed";
+    return "riding text-ink cursor-pointer hover:-translate-y-px active:translate-y-px";
   };
 
   return (
-    <div className="space-y-4 pt-1">
+    <div className="space-y-3 pt-1">
       {/* Hint */}
-      <div className="text-sm text-primary-700 bg-primary-50 border border-primary-200 rounded-lg px-3 py-2 flex items-center gap-2">
-        <Clock size={14} />
+      <p className="flex items-center gap-2 text-sm font-medium text-ink-2" aria-live="polite">
+        <Clock size={14} aria-hidden="true" />
         {!roomTime.tapStart && !roomTime.start
           ? "แตะเวลาเริ่มต้น"
           : roomTime.tapStart
-            ? `เริ่ม ${roomTime.tapStart} น. — แตะเวลาสิ้นสุด`
-            : `${roomTime.start} – ${roomTime.end} น.`}
-      </div>
+            ? `เริ่ม ${roomTime.tapStart} น. แตะเวลาสิ้นสุด`
+            : `${roomTime.start}-${roomTime.end} น.`}
+      </p>
 
       {/* Slots: 07:00–17:00 are start slots; 18:00 is end-only */}
-      <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+      <div className="groove grid grid-cols-4 gap-1.5 p-1.5 sm:grid-cols-6">
         {ALL_SLOTS.map((slot) => (
           <button key={slot} type="button"
             disabled={isSlotBooked(slot) || (slot === "18:00" && !roomTime.tapStart && !roomTime.start)}
             onClick={() => onTap(slot)}
-            className={`py-3 rounded-btn text-sm font-semibold border transition-all select-none ${slotClass(slot)}`}>
+            className={`fig min-h-[44px] select-none rounded-btn text-sm transition-transform ${slotClass(slot)}`}>
             {slot}
           </button>
         ))}
       </div>
 
       {/* Existing bookings */}
-      {reservations.length > 0 && (
-        <div className="space-y-1.5 pt-1">
-          {reservations.length > 1 && (
-            <div className="flex justify-end">
-              <SortSelect value={sort} onChange={setSort} options={SLOT_SORTS} />
-            </div>
-          )}
-          {sortReservations(reservations, sort).map((r) => (
-            <div key={r.id} className="flex items-center gap-2 text-sm bg-danger-bg border border-danger-line rounded-lg px-3 py-2">
-              <Clock size={13} className="text-danger flex-shrink-0" />
-              <span className="text-danger font-semibold">{r.start_time.slice(0, 5)} – {r.end_time.slice(0, 5)} น.</span>
-              <span className="text-ink-subtle truncate">{r.title}</span>
-            </div>
-          ))}
+      {reservations.length > 1 && (
+        <div className="flex justify-end">
+          <SortSelect value={sort} onChange={setSort} options={SLOT_SORTS} />
         </div>
+      )}
+      {reservations.length > 0 && (
+        <ul>
+          {sortReservations(reservations, sort).map((r) => (
+            <li key={r.id} className="flex items-center gap-3 border-t border-rule py-2 text-sm">
+              <span className="fig flex-shrink-0 text-ink">{r.start_time.slice(0, 5)}-{r.end_time.slice(0, 5)} น.</span>
+              <span className="truncate text-muted">{r.title}</span>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/* Legend */}
-      <div className="flex flex-wrap gap-3 text-sm text-ink-muted pt-1">
-        <span className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded bg-success-bg border border-success-line" />ว่าง</span>
-        <span className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded bg-warning-bg border border-warning-line" />เวลาเริ่ม</span>
-        <span className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded bg-primary-600" />ช่วงที่เลือก</span>
-        <span className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded bg-danger-bg border border-danger-line" />ถูกจอง</span>
+      <div className="flex flex-wrap gap-4 text-sm text-muted">
+        <span className="flex items-center gap-2"><span className="riding inline-block h-4 w-4" />ว่าง</span>
+        <span className="flex items-center gap-2"><span className="riding inline-block h-4 w-4 outline outline-2 -outline-offset-2 outline-ink" />เวลาเริ่ม</span>
+        <span className="flex items-center gap-2"><span className="board inline-block h-4 w-4 rounded-input" />ช่วงที่เลือก</span>
+        <span className="flex items-center gap-2"><span className="inline-block h-4 w-4 rounded-input border border-rule-2 bg-paper-3" />ถูกจอง</span>
       </div>
     </div>
   );
@@ -147,14 +147,13 @@ function StepFooter({
       <AnimatePresence initial={false}>
         {error && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="overflow-hidden"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           >
-            <p role="alert" className="mt-6 flex items-start gap-2 rounded-xl border border-danger-line bg-danger-bg px-4 py-3 text-sm font-semibold text-danger">
-              <CircleAlert size={16} className="mt-0.5 flex-shrink-0" />
+            <p role="alert" className="mt-6 flex items-start gap-2 rounded-input border border-error px-4 py-3 text-sm font-medium text-error">
+              <CircleAlert size={16} aria-hidden="true" className="mt-0.5 flex-shrink-0" />
               {error}
             </p>
           </motion.div>
@@ -162,9 +161,8 @@ function StepFooter({
       </AnimatePresence>
       <div className="mt-8 flex items-center justify-between gap-3">
         {onBack ? (
-          <button type="button" onClick={onBack} disabled={backDisabled} data-enter-native
-            className="flex items-center gap-1.5 px-4 py-3 rounded-btn text-base font-semibold text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors disabled:opacity-40">
-            <ChevronLeft size={18} /> ย้อนกลับ
+          <button type="button" onClick={onBack} disabled={backDisabled} data-enter-native className="btn btn-quiet btn-lg">
+            <ChevronLeft size={18} aria-hidden="true" /> ย้อนกลับ
           </button>
         ) : <span />}
         <div className="flex items-center gap-3">{children}</div>
@@ -178,32 +176,31 @@ function StepFooter({
 function NextButton({ onClick }: { onClick: () => void }) {
   return (
     <>
-      <span className="hidden md:inline-flex items-center gap-1.5 text-sm text-ink-subtle">
-        <kbd className="rounded border border-line-strong bg-surface px-1.5 font-mono text-xs text-ink-muted">Enter ↵</kbd>
+      <span className="hidden items-center gap-2 text-sm text-muted md:inline-flex">
+        <kbd className="rounded-input border border-rule-2 px-2 font-mono text-sm">Enter</kbd>
         ไปต่อ
       </span>
-      <button type="button" onClick={onClick}
-        className="px-6 py-3 btn-primary font-bold text-base flex items-center gap-2">
-        ถัดไป <ChevronRight size={18} />
+      <button type="button" onClick={onClick} className="btn btn-ink btn-lg">
+        ถัดไป <ChevronRight size={18} aria-hidden="true" />
       </button>
     </>
   );
 }
 
-// A field's error, growing in under it.
+// A field's error, appearing under it.
 function ErrorText({ message }: { message?: string }) {
   return (
     <AnimatePresence initial={false}>
       {message && (
         <motion.p
           role="alert"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="overflow-hidden"
+          className="pt-1.5 text-sm font-medium text-error"
         >
-          <span className="block pt-1.5 text-sm font-semibold text-danger">{message}</span>
+          {message}
         </motion.p>
       )}
     </AnimatePresence>
@@ -443,31 +440,24 @@ function ReserveContent() {
   }, []);
 
   if (authLoading) return (
-    <div className="min-h-screen bg-app flex items-center justify-center">
-      <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+    <div className="flex min-h-[100dvh] items-center justify-center">
+      <span className="spinner" />
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-app">
+    <div className="min-h-[100dvh]">
       <Navbar />
 
-      {/* No overflow-hidden here — the current step's size-morph animation needs room to grow without being clipped. */}
-      <div className="relative pt-16 bg-hero-gradient">
-        {/* Wider than the max-w-4xl content below — the row must never wrap, since a
-            wrap would stack the big current step awkwardly instead of keeping every
-            step on one line, so this container's bound is overridden to give it room. */}
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10">
+      <main className="pt-16">
+      <div className="wrap wrap--narrow pb-6 pt-10">
           {/* Visually-hidden heading for a11y — the visible row below isn't a real <h1> since all 4 steps share one line. */}
           <h1 className="sr-only">{STEPS.find((s) => s.n === step)?.label}</h1>
 
-          {/* Desktop/tablet (sm+): unified horizontal row, every step on one line, never
-              wrapping. Each item keeps the same DOM node across steps (just a className
-              swap), so framer-motion's `layout` prop auto-animates the size/position change
-              as the current step grows big and the rest shrink, instead of swapping elements
-              in and out. overflow-x-auto is just a safety net — no shared-layout boundary is
-              crossed here (unlike the old hero/step-bar split), so it can't clip the animation. */}
-          <div className="hidden sm:flex items-center justify-center flex-nowrap gap-3 overflow-x-auto scrollbar-hide pb-1">
+          {/* Desktop/tablet (sm+): every step on one line. Each item keeps the same DOM
+              node across steps, so framer-motion's `layout` prop animates the change
+              as the current step grows and the rest shrink. */}
+          <div className="scrollbar-hide hidden flex-nowrap items-center gap-3 overflow-x-auto py-1 sm:flex">
             {STEPS.map(({ n, label }, i, arr) => {
               const isCurrent = step === n;
               const done = step > n;
@@ -476,65 +466,63 @@ function ReserveContent() {
                   <motion.div
                     layout
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    className={`flex-shrink-0 rounded-full flex items-center justify-center font-display font-bold border-2 transition-colors duration-300 ${isCurrent
-                      ? "w-16 h-16 text-3xl bg-primary-600 border-primary-600 text-ink-inverse"
+                    className={`fig flex flex-shrink-0 items-center justify-center rounded-btn border-[1.5px] ${isCurrent
+                      ? "board h-11 w-11 border-ink text-xl"
                       : done
-                        ? "w-9 h-9 text-base bg-primary-600 border-primary-600 text-ink-inverse"
-                        : "w-9 h-9 text-base border-line-strong text-ink-subtle"
+                        ? "h-8 w-8 border-ink text-sm text-ink"
+                        : "h-8 w-8 border-rule-2 text-sm text-muted"
                       }`}
                   >
-                    {done ? <CheckCircle size={18} /> : n}
+                    {done ? <CheckCircle size={16} aria-hidden="true" /> : n}
                   </motion.div>
                   <motion.div
                     layout
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    className={`whitespace-nowrap font-display transition-colors duration-300 ${isCurrent
-                      ? "text-[2.25rem] sm:text-[3rem] lg:text-[4rem] font-black text-ink leading-tight"
-                      : `text-base font-semibold ${done ? "text-ink-muted" : "text-ink-subtle"}`
+                    className={`whitespace-nowrap font-display ${isCurrent
+                      ? "text-2xl font-semibold text-ink"
+                      : `text-base font-medium ${done ? "text-ink-2" : "text-muted"}`
                       }`}
                   >
                     {label}
                   </motion.div>
                   {i < arr.length - 1 && (
-                    <div className={`w-8 h-px transition-colors duration-300 ${step > n ? "bg-primary-600" : "bg-line-strong"}`} />
+                    <div className={`h-px w-6 ${step > n ? "bg-ink" : "bg-rule-2"}`} />
                   )}
                 </div>
               );
             })}
           </div>
 
-          {/* Mobile (below sm): portrait/vertical stepper instead of a horizontal scroller —
-              steps stack top to bottom with a connecting line down the left side, the current
-              step's circle+label growing in place via the same `layout`-driven animation. */}
-          <div className="flex sm:hidden flex-col">
+          {/* Mobile (below sm): steps stack top to bottom with a connecting line. */}
+          <div className="flex flex-col sm:hidden">
             {STEPS.map(({ n, label }, i, arr) => {
               const isCurrent = step === n;
               const done = step > n;
               return (
                 <div key={n} className="flex gap-3">
-                  <div className="flex flex-col items-center">
+                  <div className="flex w-10 flex-col items-center">
                     <motion.div
                       layout
                       transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                      className={`flex-shrink-0 rounded-full flex items-center justify-center font-display font-bold border-2 transition-colors duration-300 ${isCurrent
-                        ? "w-12 h-12 text-2xl bg-primary-600 border-primary-600 text-ink-inverse"
+                      className={`fig flex flex-shrink-0 items-center justify-center rounded-btn border-[1.5px] ${isCurrent
+                        ? "board h-10 w-10 border-ink text-lg"
                         : done
-                          ? "w-9 h-9 text-base bg-primary-600 border-primary-600 text-ink-inverse"
-                          : "w-9 h-9 text-base border-line-strong text-ink-subtle"
+                          ? "h-8 w-8 border-ink text-sm text-ink"
+                          : "h-8 w-8 border-rule-2 text-sm text-muted"
                         }`}
                     >
-                      {done ? <CheckCircle size={18} /> : n}
+                      {done ? <CheckCircle size={16} aria-hidden="true" /> : n}
                     </motion.div>
                     {i < arr.length - 1 && (
-                      <div className={`w-px flex-1 min-h-[1.5rem] transition-colors duration-300 ${step > n ? "bg-primary-600" : "bg-line-strong"}`} />
+                      <div className={`min-h-[0.75rem] w-px flex-1 ${step > n ? "bg-ink" : "bg-rule-2"}`} />
                     )}
                   </div>
                   <motion.div
                     layout
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    className={`font-display transition-colors duration-300 pb-4 ${isCurrent
-                      ? "text-[2.25rem] font-black text-ink leading-tight pt-1"
-                      : `text-base font-semibold pt-1.5 ${done ? "text-ink-muted" : "text-ink-subtle"}`
+                    className={`pb-3 pt-1 font-display ${isCurrent
+                      ? "text-xl font-semibold text-ink"
+                      : `text-base font-medium ${done ? "text-ink-2" : "text-muted"}`
                       }`}
                   >
                     {label}
@@ -543,12 +531,13 @@ function ReserveContent() {
               );
             })}
           </div>
-        </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pb-16">
-        <p className="text-ink-muted text-lg font-medium mb-6 mt-8">กรอกข้อมูลทีละขั้นตอนเพื่อจองห้องประชุม</p>
+      <div className="wrap wrap--narrow pb-16">
+        <p className="mb-4 text-muted">กรอกข้อมูลทีละขั้นตอนเพื่อจองห้องประชุม</p>
 
+        {/* Clips the sideways slide without clipping the sheet's shadow. */}
+        <div className="-mx-3 overflow-x-clip px-3 pb-4">
         <AnimatePresence mode="wait" custom={stepDirection}>
         {/* ═══ STEP 1: Calendar ═══ */}
         {step === 1 && (
@@ -556,9 +545,9 @@ function ReserveContent() {
             initial="enter" animate="center" exit="exit"
             // Day cells are square and grow with the width, so the whole card is
             // capped at about the home page calendar's size instead of filling the page.
-            className="card rounded-2xl p-6 mx-auto max-w-2xl">
-            <h2 className="text-ink mb-5 flex items-center gap-2">
-              <Calendar size={22} className="text-primary-600" /> เลือกวันที่ต้องการจอง
+            className="stock mx-auto max-w-2xl p-4 sm:p-6">
+            <h2 className="mb-4 flex items-center gap-2">
+              <Calendar size={20} aria-hidden="true" /> เลือกวันที่ต้องการจอง
             </h2>
 
             <MonthCalendar
@@ -571,9 +560,7 @@ function ReserveContent() {
               disablePast
             />
 
-            <div className="mt-5 inline-flex px-4 py-2 rounded-xl bg-primary-50 border border-primary-200">
-              <p className="text-base text-primary-700 font-semibold">{format(selectedDate, "EEEE d MMMM yyyy", { locale: th })}</p>
-            </div>
+            <p className="mt-4 text-lg font-medium text-ink" aria-live="polite">{format(selectedDate, "EEEE d MMMM yyyy", { locale: th })}</p>
 
             <StepFooter error={stepError}>
               <NextButton onClick={tryNext} />
@@ -585,18 +572,18 @@ function ReserveContent() {
         {step === 2 && (
           <motion.div key="step-2" custom={stepDirection} variants={stepSlideVariants}
             initial="enter" animate="center" exit="exit"
-            className="card rounded-2xl p-6">
+            className="stock p-4 sm:p-6">
             <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-ink flex items-center gap-2">
-                <DoorOpen size={22} className="text-primary-600" /> เลือกห้องและเวลา
+              <h2 className="flex items-center gap-2">
+                <DoorOpen size={20} aria-hidden="true" /> เลือกห้องและเวลา
               </h2>
-              <span className="px-3 py-1 rounded-full text-sm font-semibold bg-primary-50 text-primary-700 border border-primary-200">
+              <span className="tag">
                 {format(selectedDate, "EEEE d MMMM yyyy", { locale: th })}
               </span>
             </div>
-            <p className="text-sm text-ink-muted mb-5">คลิกที่ห้องเพื่อดูช่วงเวลาว่างและเลือกเวลา</p>
+            <p className="mb-4 text-sm text-muted">คลิกที่ห้องเพื่อดูช่วงเวลาว่างและเลือกเวลา</p>
 
-            <div className="space-y-4">
+            <div>
               {ROOMS.map((room) => {
                 const isExpanded = expandedRooms.has(room.id);
                 const rt = roomTimes[room.id] || emptyRoomTime();
@@ -606,45 +593,36 @@ function ReserveContent() {
                 const style = getRoomStyle(getRoomTheme(room.id));
 
                 return (
-                  <div key={room.id} className={`rounded-2xl border-2 bg-surface transition-all overflow-hidden ${isConfirmed ? "border-primary-500" : isExpanded ? "border-primary-300" : "border-line"
-                    }`}>
+                  <div key={room.id} className={`border-t ${isConfirmed ? "border-ink" : "border-rule"}`}>
                     {/* Room header — always visible, click to expand */}
-                    <button type="button" data-enter-native onClick={() => toggleExpand(room.id)}
-                      className="w-full flex items-center justify-between p-5 text-left hover:bg-surface-hover transition-all">
-                      <div className="flex items-center gap-4">
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-display font-bold text-lg flex-shrink-0 ${style.badgeBg}`}>
-                          {room.id === "smc-601" ? "601" : "605"}
-                        </div>
-                        <div>
-                          <h3 className="text-ink">{room.name}</h3>
-                          <p className="text-ink-muted text-base flex items-center gap-1.5">
-                            <Users size={14} /> {room.capacity} คน · {room.description}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Right side: confirmed badge OR chevron */}
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        {isConfirmed ? (
-                          <>
-                            <span className="px-3 py-1 rounded-full text-sm font-semibold bg-primary-100 text-primary-700 border border-primary-200">
-                              {rt.start} – {rt.end} น.
+                    <div className="flex items-center gap-2">
+                      <button type="button" data-enter-native aria-expanded={isExpanded} onClick={() => toggleExpand(room.id)}
+                        className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-btn py-4 text-left transition-colors hover:bg-paper-2 active:bg-paper-3">
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className={style.badgeBg}>{room.id === "smc-601" ? "601" : "605"}</span>
+                          <span className="min-w-0">
+                            <span className="block font-display text-lg font-semibold text-ink">{room.name}</span>
+                            <span className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                              <Users size={14} aria-hidden="true" /> {room.capacity} คน, {room.description}
                             </span>
-                            <button type="button" data-enter-native aria-label={`ล้างเวลา${room.name}`} onClick={(e) => { e.stopPropagation(); clearRoom(room.id); }}
-                              className="p-1 rounded-btn text-ink-subtle hover:text-danger hover:bg-danger-bg transition-all">
-                              <X size={16} />
-                            </button>
-                          </>
-                        ) : (
-                          <ChevronRight size={20} className={`text-ink-subtle transition-transform duration-200 ${isExpanded ? "rotate-90" : ""}`} />
-                        )}
-                      </div>
-                    </button>
+                          </span>
+                        </span>
+                        {isConfirmed
+                          ? <span className="fig flex-shrink-0 whitespace-nowrap text-sm text-ink">{rt.start}-{rt.end} น.</span>
+                          : <ChevronRight size={20} aria-hidden="true" className={`flex-shrink-0 text-muted transition-transform duration-short ${isExpanded ? "rotate-90" : ""}`} />}
+                      </button>
+                      {isConfirmed && (
+                        <button type="button" data-enter-native aria-label={`ล้างเวลา${room.name}`} onClick={(e) => { e.stopPropagation(); clearRoom(room.id); }}
+                          className="btn btn-quiet btn-icon">
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
 
                     {/* Slot grid — only show when expanded */}
                     {isExpanded && (
-                      <div className="px-5 pb-5 border-t border-line">
-                        <div className="pt-4">
+                      <div className="pb-5">
+                        <div>
                           <RoomSlotGrid
                             roomTime={rt}
                             onTap={(slot) => handleSlotTap(room.id, slot)}
@@ -669,28 +647,22 @@ function ReserveContent() {
         {step === 3 && (
           <motion.div key="step-3" custom={stepDirection} variants={stepSlideVariants}
             initial="enter" animate="center" exit="exit"
-            className="card rounded-2xl p-6">
-            <h2 className="text-ink mb-1 flex items-center gap-2">
-              <Wrench size={22} className="text-primary-600" /> อุปกรณ์ที่ต้องการ
+            className="stock p-4 sm:p-6">
+            <h2 className="mb-1 flex items-center gap-2">
+              <Wrench size={20} aria-hidden="true" /> อุปกรณ์ที่ต้องการ
             </h2>
-            <p className="text-sm text-ink-muted mb-6">เลือกได้มากกว่า 1 รายการ (ไม่บังคับ)</p>
+            <p className="mb-6 text-sm text-muted">เลือกได้มากกว่า 1 รายการ (ไม่บังคับ)</p>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {EQUIPMENT_OPTIONS.map((eq) => {
                 const active = selectedEquipment.includes(eq.id);
                 const IconComp = ICON_MAP[eq.iconName];
                 return (
-                  <button key={eq.id} type="button" onClick={() => toggleEquipment(eq.id)}
-                    className={`flex flex-col items-center gap-3 p-5 rounded-btn border-2 transition-all ${active ? "border-primary-500 bg-primary-50" : "border-line hover:border-primary-200 hover:bg-primary-50/40"
-                      }`}>
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all ${active ? "bg-primary-600 text-ink-inverse" : "bg-surface-muted text-ink-subtle"
-                      }`}>
-                      {IconComp && <IconComp size={24} />}
-                    </div>
-                    <span className={`text-base font-semibold text-center leading-tight ${active ? "text-primary-700" : "text-ink-muted"}`}>
-                      {eq.label}
-                    </span>
-                    {active && <div className="w-2 h-2 rounded-full bg-primary-500" />}
+                  <button key={eq.id} type="button" aria-pressed={active} onClick={() => toggleEquipment(eq.id)}
+                    className={`btn min-h-[52px] justify-start px-4 ${active ? "btn-ink" : ""}`}>
+                    {IconComp && <IconComp size={20} aria-hidden="true" />}
+                    <span className="flex-1 text-left">{eq.label}</span>
+                    {active && <CheckCircle size={18} aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -706,88 +678,86 @@ function ReserveContent() {
         {step === 4 && (
           <motion.div key="step-4" custom={stepDirection} variants={stepSlideVariants}
             initial="enter" animate="center" exit="exit"
-            className="card rounded-2xl p-6">
-            <h2 className="text-ink mb-5 flex items-center gap-2">
-              <FileText size={22} className="text-primary-600" /> รายละเอียดการจอง
+            className="stock p-4 sm:p-6">
+            <h2 className="mb-5 flex items-center gap-2">
+              <FileText size={20} aria-hidden="true" /> รายละเอียดการจอง
             </h2>
 
             <div className="space-y-5">
               <div>
-                <label htmlFor="department" className="block text-sm font-semibold text-ink-muted mb-1.5">
-                  <GraduationCap size={16} className="inline mr-1.5 text-ink-subtle" />
-                  สาขาวิชา <span className="text-danger">*</span>
+                <label id="department-label" htmlFor="department" className="mb-1 block text-sm font-medium text-ink-2">
+                  <GraduationCap size={16} aria-hidden="true" className="mr-1.5 inline text-muted" />
+                  สาขาวิชา <span className="text-error">*</span>
                 </label>
-                <select id="department" value={department}
-                  onChange={(e) => { setDepartment(e.target.value); setFieldErrors((f) => ({ ...f, department: undefined })); }}
-                  aria-invalid={!!fieldErrors.department}
-                  className={`w-full px-4 py-3 rounded-xl input-field text-base cursor-pointer ${fieldErrors.department ? "!border-danger" : ""}`}>
-                  <option value="" disabled>เลือกสาขาวิชา</option>
-                  {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-                </select>
+                <Dropdown id="department" labelledBy="department-label" value={department}
+                  onChange={(d) => { setDepartment(d); setFieldErrors((f) => ({ ...f, department: undefined })); }}
+                  options={DEPARTMENTS.map((d) => ({ value: d, label: d }))}
+                  placeholder="เลือกสาขาวิชา"
+                  invalid={!!fieldErrors.department} />
                 <ErrorText message={fieldErrors.department} />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-ink-muted mb-1.5">
-                  <Phone size={16} className="inline mr-1.5 text-ink-subtle" />
+                <label htmlFor="phoneInternal" className="mb-1 block text-sm font-medium text-ink-2">
+                  <Phone size={16} aria-hidden="true" className="mr-1.5 inline text-muted" />
                   เบอร์ติดต่อภายใน
-                  <span className="ml-1.5 text-xs text-ink-subtle">(ไม่บังคับ)</span>
+                  <span className="ml-1.5 text-muted">(ไม่บังคับ)</span>
                 </label>
-                <input type="text" value={phoneInternal} onChange={(e) => setPhoneInternal(e.target.value)}
-                  placeholder="เช่น 1234" className="w-full px-4 py-3 rounded-xl input-field text-base" maxLength={10} />
+                <input id="phoneInternal" type="text" value={phoneInternal} onChange={(e) => setPhoneInternal(e.target.value)}
+                  placeholder="เช่น 1234" className="field" maxLength={10} />
               </div>
 
               <div>
-                <label htmlFor="instructorName" className="block text-sm font-semibold text-ink-muted mb-1.5">
-                  <User size={16} className="inline mr-1.5 text-ink-subtle" />
-                  ชื่อผู้สอน <span className="text-danger">*</span>
+                <label htmlFor="instructorName" className="mb-1 block text-sm font-medium text-ink-2">
+                  <User size={16} aria-hidden="true" className="mr-1.5 inline text-muted" />
+                  ชื่อผู้สอน <span className="text-error">*</span>
                 </label>
                 <input id="instructorName" type="text" value={instructorName}
                   onChange={(e) => { setInstructorName(e.target.value); setFieldErrors((f) => ({ ...f, instructorName: undefined })); }}
                   aria-invalid={!!fieldErrors.instructorName}
                   placeholder="กรอกชื่อ-นามสกุล ผู้สอน" maxLength={100}
-                  className={`w-full px-4 py-3 rounded-xl input-field text-base ${fieldErrors.instructorName ? "!border-danger" : ""}`} />
+                  className="field" />
                 <ErrorText message={fieldErrors.instructorName} />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-ink-muted mb-1.5">
-                  หมายเหตุ <span className="ml-1.5 text-xs text-ink-subtle">(ไม่บังคับ)</span>
+                <label htmlFor="description" className="mb-1 block text-sm font-medium text-ink-2">
+                  หมายเหตุ <span className="ml-1.5 text-muted">(ไม่บังคับ)</span>
                 </label>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)}
-                  placeholder="รายละเอียดเพิ่มเติม..." rows={3}
-                  className="w-full px-4 py-3 rounded-xl input-field text-base resize-none" maxLength={500} />
+                <textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)}
+                  placeholder="รายละเอียดเพิ่มเติม…" rows={3}
+                  className="field resize-none" maxLength={500} />
               </div>
             </div>
 
             {/* Summary */}
-            <div className="mt-6 rounded-xl bg-surface-muted border border-line p-5">
-              <h3 className="text-ink mb-4">สรุปการจอง</h3>
-              <div className="space-y-2 text-base">
-                <div className="flex justify-between">
-                  <span className="text-ink-muted">วันที่</span>
-                  <span className="text-ink font-semibold">{format(selectedDate, "d MMM yyyy", { locale: th })}</span>
+            <div className="mt-6 border-t-2 border-ink pt-4">
+              <h3 className="mb-3">สรุปการจอง</h3>
+              <div className="space-y-2">
+                <div className="flex justify-between gap-4">
+                  <span className="flex-shrink-0 text-muted">วันที่</span>
+                  <span className="text-right font-medium text-ink">{format(selectedDate, "d MMM yyyy", { locale: th })}</span>
                 </div>
                 {confirmedRooms.map((id) => {
                   const rt = roomTimes[id];
                   const room = ROOMS.find((r) => r.id === id);
                   return (
-                    <div key={id} className="flex justify-between">
-                      <span className="text-ink-muted">{room?.name}</span>
-                      <span className="text-ink font-semibold">{rt.start} – {rt.end} น.</span>
+                    <div key={id} className="flex justify-between gap-4">
+                      <span className="flex-shrink-0 text-muted">{room?.name}</span>
+                      <span className="text-right font-medium text-ink">{rt.start}-{rt.end} น.</span>
                     </div>
                   );
                 })}
                 {selectedEquipment.length > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-ink-muted">อุปกรณ์</span>
-                    <span className="text-ink font-semibold">{selectedEquipment.map((eq) => EQUIPMENT_OPTIONS.find((e) => e.id === eq)?.label).join(", ")}</span>
+                  <div className="flex justify-between gap-4">
+                    <span className="flex-shrink-0 text-muted">อุปกรณ์</span>
+                    <span className="text-right font-medium text-ink">{selectedEquipment.map((eq) => EQUIPMENT_OPTIONS.find((e) => e.id === eq)?.label).join(", ")}</span>
                   </div>
                 )}
                 {department && (
-                  <div className="flex justify-between">
-                    <span className="text-ink-muted">สาขา</span>
-                    <span className="text-ink font-semibold">{department}</span>
+                  <div className="flex justify-between gap-4">
+                    <span className="flex-shrink-0 text-muted">สาขา</span>
+                    <span className="text-right font-medium text-ink">{department}</span>
                   </div>
                 )}
               </div>
@@ -795,15 +765,15 @@ function ReserveContent() {
 
             <StepFooter onBack={() => goToStep(3)} backDisabled={submitting} error={stepError}>
               <button type="button" onClick={handleSubmit} disabled={submitting}
-                className="px-6 py-3 btn-primary font-bold text-base flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                aria-busy={submitting} className="btn btn-ink btn-lg">
                 {submitting ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-ink-inverse/30 border-t-ink-inverse rounded-full animate-spin" />
-                    กำลังจอง...
+                    <span className="spinner spinner--sm" />
+                    กำลังจอง…
                   </>
                 ) : (
                   <>
-                    <CheckCircle size={18} /> ยืนยันการจอง
+                    <CheckCircle size={18} aria-hidden="true" /> ยืนยันการจอง
                   </>
                 )}
               </button>
@@ -811,8 +781,10 @@ function ReserveContent() {
           </motion.div>
         )}
         </AnimatePresence>
+        </div>
 
       </div>
+      </main>
     </div>
   );
 }
@@ -820,8 +792,8 @@ function ReserveContent() {
 export default function ReservePage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-app flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+      <div className="flex min-h-[100dvh] items-center justify-center">
+        <span className="spinner" />
       </div>
     }>
       <ReserveContent />

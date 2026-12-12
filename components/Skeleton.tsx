@@ -1,66 +1,51 @@
 import type { CSSProperties } from "react";
 
 /**
- * Shape-matched loading placeholders. Each component here mirrors the exact
- * layout of the real content it stands in for (ReservationCard, StatCard,
- * a bar-chart row...) instead of a single generic rectangle, so the page
- * doesn't visibly "pop" from a plain box into a differently-shaped card once
- * data arrives.
- *
- * Pair every `.skeleton` div with its own rounded-* utility — the class
- * itself carries no border-radius (same convention as `.card`).
+ * Shape-matched loading placeholders: each mirrors the layout of the content
+ * it stands in for, so nothing jumps when data arrives. Pair every
+ * `.skeleton` with its own rounded-* utility.
  */
 
 function Line({ className = "", style }: { className?: string; style?: CSSProperties }) {
-  return <div className={`skeleton rounded ${className}`} style={style} />;
+  return <div className={`skeleton rounded-input ${className}`} style={style} />;
 }
 
 export function ReservationCardSkeleton() {
   return (
-    <div className="card rounded-2xl">
-      <div className="px-5 pt-5 pb-3">
-        <Line className="h-5 w-24 rounded-full mb-2.5" />
-        <Line className="h-5 w-56 mb-2" />
+    <div className="stock grid grid-cols-1 gap-x-6 gap-y-3 p-4 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:p-6">
+      <div className="space-y-2">
+        <Line className="h-4 w-16" />
+        <Line className="h-9 w-12" />
+        <Line className="h-4 w-24" />
+      </div>
+      <div className="space-y-3">
+        <Line className="h-5 w-56 max-w-full" />
         <Line className="h-4 w-40" />
-      </div>
-      <div className="px-5 pb-4">
-        <div className="rounded-xl p-3.5 bg-surface-muted flex items-center gap-3">
-          <Line className="w-12 h-11 rounded-lg flex-shrink-0" />
-          <div className="flex-1 space-y-2">
-            <Line className="h-4 w-20" />
-            <Line className="h-3 w-28" />
-          </div>
-        </div>
-      </div>
-      <div className="px-5 pb-4 border-t border-line pt-3">
-        <Line className="h-3 w-36" />
+        <Line className="h-9 w-full" />
+        <Line className="h-4 w-36" />
       </div>
     </div>
   );
 }
 
+/** One figure in the statistics summary sheet. */
 export function StatCardSkeleton() {
   return (
-    <div className="card rounded-2xl p-5">
-      <Line className="w-11 h-11 rounded-xl mb-3" />
-      <Line className="h-8 w-16 mb-2" />
+    <div className="space-y-2 p-4 sm:p-6">
       <Line className="h-4 w-24" />
+      <Line className="h-9 w-16" />
+      <Line className="h-4 w-12" />
     </div>
   );
 }
 
 export function RoomCardSkeleton() {
   return (
-    <div className="card rounded-2xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <Line className="h-5 w-20" />
-        <Line className="h-6 w-16 rounded-full" />
-      </div>
-      <div className="space-y-2.5">
-        <Line className="h-4 w-full" />
-        <Line className="h-4 w-full" />
-      </div>
-      <Line className="h-2 w-full mt-3 rounded-full" />
+    <div className="space-y-3 p-4 sm:p-6">
+      <Line className="h-6 w-24" />
+      <Line className="h-4 w-full" />
+      <Line className="h-4 w-full" />
+      <Line className="h-2 w-full" />
     </div>
   );
 }
@@ -68,15 +53,12 @@ export function RoomCardSkeleton() {
 /** One row of a horizontal bar list (equipment usage, etc). */
 export function BarRowSkeleton() {
   return (
-    <div className="flex items-center gap-4">
-      <Line className="w-9 h-9 rounded-lg flex-shrink-0" />
-      <div className="flex-1 space-y-1.5">
-        <div className="flex items-center justify-between">
-          <Line className="h-4 w-28" />
-          <Line className="h-4 w-12" />
-        </div>
-        <Line className="h-2 w-full rounded-full" />
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <Line className="h-4 w-28" />
+        <Line className="h-4 w-12" />
       </div>
+      <Line className="h-2 w-full" />
     </div>
   );
 }
@@ -85,11 +67,11 @@ export function BarRowSkeleton() {
 export function BarChartSkeleton({ bars = 10 }: { bars?: number }) {
   const heights = Array.from({ length: bars }, (_, i) => 30 + ((i * 37) % 70));
   return (
-    <div className="flex items-end gap-2 h-40">
+    <div className="flex h-40 items-end gap-2">
       {heights.map((h, i) => (
-        <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
-          <div className="w-full flex items-end justify-center" style={{ height: "112px" }}>
-            <Line className="w-full rounded-t-lg" style={{ height: `${h}px` }} />
+        <div key={i} className="flex flex-1 flex-col items-center gap-2">
+          <div className="flex h-28 w-full items-end">
+            <Line className="w-full" style={{ height: `${h}px` }} />
           </div>
           <Line className="h-3 w-6" />
         </div>

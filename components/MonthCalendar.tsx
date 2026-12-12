@@ -9,6 +9,7 @@ import { th } from "date-fns/locale";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePageTransition } from "@/components/PageTransition";
+import { useDropdownMotion } from "@/lib/dropdownMotion";
 
 const WEEKDAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const INTENSITY_STEPS = [0, 0.25, 0.5, 0.75, 1];
@@ -26,10 +27,12 @@ const monthSlideVariants = {
 };
 
 /** Same tint formula used for every density cell and the legend swatches, kept in one place. */
+const inkShare = (intensity: number) =>
+  intensity <= 0 ? 0 : intensity <= 0.5 ? 12 + intensity * 40 : 58 + intensity * 32;
 const intensityBg = (intensity: number) =>
   intensity <= 0
-    ? "rgb(var(--color-surface-muted-rgb))"
-    : `rgb(var(--color-primary-600-rgb) / ${0.12 + intensity * 0.7})`;
+    ? "var(--color-paper-2)"
+    : `color-mix(in oklab, var(--color-ink) ${inkShare(intensity)}%, var(--color-cotton))`;
 
 /**
  * Shared layoutId for a density-mode day cell. The statistics page's day
@@ -61,6 +64,7 @@ function MonthYearDropdown({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const dropdown = useDropdownMotion();
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
@@ -78,10 +82,10 @@ function MonthYearDropdown({
         type="button"
         data-enter-native
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 text-ink font-display font-bold text-lg sm:text-3xl rounded-btn px-1.5 sm:px-2 py-1 hover:bg-surface-hover transition-all cursor-pointer"
+        className="btn btn-quiet gap-1 px-1 font-semibold sm:px-2 sm:text-xl"
       >
         {current?.label}
-        <ChevronDown className={`w-4 h-4 sm:w-5 sm:h-5 text-ink-subtle transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+        <ChevronDown aria-hidden="true" className={`w-4 h-4 text-muted transition-transform duration-short ${open ? "rotate-180" : ""}`} />
       </button>
       {/* Expand/collapse: the outer motion.div animates its height from 0 to its
           natural content height (framer-motion measures this for "auto"), with
@@ -92,11 +96,8 @@ function MonthYearDropdown({
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ height: 0 }}
-            animate={{ height: "auto" }}
-            exit={{ height: 0 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute left-0 top-full mt-2 min-w-[7rem] sm:min-w-[8rem] overflow-hidden card rounded-2xl z-50"
+            {...dropdown}
+            className="stock absolute left-0 top-full z-50 mt-2 min-w-[9rem] overflow-hidden"
           >
             <div className="max-h-60 sm:max-h-72 overflow-y-auto py-2">
               {options.map((o) => (
@@ -105,7 +106,7 @@ function MonthYearDropdown({
                   type="button"
                   data-enter-native
                   onClick={() => { onChange(o.value); setOpen(false); }}
-                  className={`w-full text-left whitespace-nowrap px-3 py-1.5 sm:px-4 sm:py-2 text-base sm:text-lg font-semibold transition-all ${o.value === value ? "text-primary-600 bg-primary-50" : "text-ink-muted hover:text-ink hover:bg-surface-hover"
+                  className={`w-full whitespace-nowrap px-4 py-2 text-left font-medium transition-colors active:bg-paper-3 focus-visible:-outline-offset-2 ${o.value === value ? "bg-paper-2 text-ink" : "text-muted hover:bg-paper-2 hover:text-ink"
                     }`}
                 >
                   {o.label}
@@ -145,6 +146,8 @@ interface MonthCalendarProps {
   showHeader?: boolean;
   /** When set, the double-clicked day cell itself morphs into PageTransition's centered overlay (home page only — see dateTransitionLayoutId). */
   enableDateTransition?: boolean;
+  /** Taller day cells from the lg breakpoint, for the home page where the calendar leads. */
+  roomy?: boolean;
 }
 
 export default function MonthCalendar({
@@ -159,6 +162,7 @@ export default function MonthCalendar({
   getDayTitle,
   showHeader = true,
   enableDateTransition = false,
+  roomy = false,
 }: MonthCalendarProps) {
   const isDensityMode = !!getDayIntensity;
   const { pendingId } = usePageTransition();
@@ -219,35 +223,23 @@ export default function MonthCalendar({
             />
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => goToMonth(-1)}
-              className="p-2 sm:p-3 rounded-btn hover:bg-surface-hover text-ink-muted hover:text-ink transition-all"
-            >
-              <ChevronLeft className="w-5 h-5 sm:w-7 sm:h-7" />
+            <button type="button" aria-label="เดือนก่อน" onClick={() => goToMonth(-1)} className="btn btn-quiet btn-icon">
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              onClick={goToToday}
-              className="px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-btn text-sm sm:text-2xl font-bold bg-surface-muted text-ink hover:bg-surface-hover transition-all"
-            >
+            <button type="button" onClick={goToToday} className="btn px-3">
               วันนี้
             </button>
-            <button
-              type="button"
-              onClick={() => goToMonth(1)}
-              className="p-2 sm:p-3 rounded-btn hover:bg-surface-hover text-ink-muted hover:text-ink transition-all"
-            >
-              <ChevronRight className="w-5 h-5 sm:w-7 sm:h-7" />
+            <button type="button" aria-label="เดือนถัดไป" onClick={() => goToMonth(1)} className="btn btn-quiet btn-icon">
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
       {/* Day headers */}
-      <div className="grid grid-cols-7 mb-1 sm:mb-2">
+      <div className="mb-1 grid grid-cols-7 border-b border-rule">
         {WEEKDAYS.map((d) => (
-          <div key={d} className="text-center text-xs sm:text-xl font-bold text-ink-subtle py-1 sm:py-2 uppercase tracking-wide">{d}</div>
+          <div key={d} className="py-1 text-center text-sm font-medium text-muted">{d}</div>
         ))}
       </div>
 
@@ -284,12 +276,13 @@ export default function MonthCalendar({
                 type="button"
                 title={getDayTitle?.(day)}
                 onClick={() => onSelectDate?.(day)}
-                whileHover={{ scale: 1.1 }}
-                className={`relative aspect-square flex flex-col items-center justify-center rounded-btn text-sm sm:text-xl font-bold ${isSelected ? "ring-2 ring-primary-600 ring-inset" : isCurrentDay ? "ring-2 ring-accent-400 ring-inset" : ""
+                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.96 }}
+                className={`fig relative flex h-11 flex-col items-center justify-center rounded-input text-sm sm:h-[52px] sm:text-base ${isSelected ? "ring-2 ring-inset ring-board-type outline outline-2 outline-ink" : isCurrentDay ? "outline outline-[1.5px] outline-ink" : ""
                   }`}
                 style={{
                   background: intensityBg(intensity),
-                  color: intensity > 0.5 ? "rgb(var(--color-ink-inverse-rgb))" : "rgb(var(--color-ink-muted-rgb))",
+                  color: intensity > 0.5 ? "var(--color-board-type)" : "var(--color-ink)",
                 }}
               >
                 {format(day, "d")}
@@ -306,10 +299,11 @@ export default function MonthCalendar({
               onDoubleClick={() => onDoubleClickDate?.(day)}
               onTouchEnd={() => handleTouchEnd(day)}
               className={`
-                relative aspect-square flex flex-col items-center justify-center rounded-btn text-lg sm:text-3xl font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed
-                ${isSelected ? "bg-primary-600 text-ink-inverse shadow-glow scale-105"
-                  : isCurrentDay ? "border-2 border-accent-400 text-accent-700 hover:bg-surface-hover"
-                    : "text-ink-muted hover:bg-surface-hover hover:text-ink"}
+                fig relative flex h-11 flex-col items-center justify-center rounded-input text-base transition-colors sm:h-[52px] sm:text-lg ${roomy ? "lg:h-[68px]" : ""}
+                disabled:cursor-not-allowed disabled:opacity-35
+                ${isSelected ? "board"
+                  : isCurrentDay ? "border-[1.5px] border-ink text-ink hover:bg-paper-2 active:bg-paper-3"
+                    : "text-ink hover:bg-paper-2 active:bg-paper-3"}
               `}
             >
               {enableDateTransition ? (
@@ -325,10 +319,10 @@ export default function MonthCalendar({
                 <span>{format(day, "d")}</span>
               )}
               {(has601 || has605) && (
-                <div className="flex gap-1 mt-0.5">
-                  {has601 && <div className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${isSelected ? "bg-ink-inverse/70" : "bg-accent-500"}`} />}
-                  {has605 && <div className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${isSelected ? "bg-ink-inverse/40" : "bg-primary-500"}`} />}
-                </div>
+                <span className="mt-1 flex gap-1" aria-hidden="true">
+                  {has601 && <span className="room-mark room-mark--open" />}
+                  {has605 && <span className="room-mark" />}
+                </span>
               )}
             </button>
           );
@@ -339,18 +333,18 @@ export default function MonthCalendar({
 
       {/* Legend */}
       {isDensityMode ? (
-        <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-line text-sm sm:text-base font-medium text-ink-muted">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-rule pt-3 text-sm text-muted">
           <span>น้อย</span>
           {INTENSITY_STEPS.map((v) => (
-            <div key={v} className="w-3 h-3 sm:w-4 sm:h-4 rounded" style={{ background: intensityBg(v) }} />
+            <span key={v} className="inline-block h-4 w-4 rounded-sm" style={{ background: intensityBg(v) }} />
           ))}
           <span>มาก</span>
         </div>
       ) : (
-        <div className="flex items-center flex-wrap gap-2 sm:gap-4 mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-line text-sm sm:text-lg font-medium text-ink-muted">
-          <span className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-accent-500" />SMC 601</span>
-          <span className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-primary-500" />SMC 605</span>
-          <span className="flex items-center gap-1.5"><div className="w-3 h-3 sm:w-4 sm:h-4 rounded border-2 border-accent-400" />วันนี้</span>
+        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-rule pt-3 text-sm text-muted">
+          <span className="flex items-center gap-2"><span className="room-mark room-mark--open" />SMC 601</span>
+          <span className="flex items-center gap-2"><span className="room-mark" />SMC 605</span>
+          <span className="flex items-center gap-2"><span className="inline-block h-4 w-4 rounded-sm border-[1.5px] border-ink" />วันนี้</span>
         </div>
       )}
     </>

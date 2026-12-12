@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useId, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -22,22 +22,24 @@ function InputField({
   icon?: React.ElementType;
   optional?: boolean;
 }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-sm font-semibold text-ink-muted mb-1.5">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-ink-2">
         {label}
-        {optional && <span className="ml-1.5 text-xs text-ink-subtle">(ไม่บังคับ)</span>}
+        {optional && <span className="ml-2 text-muted">(ไม่บังคับ)</span>}
       </label>
       <div className="relative">
         {Icon && (
-          <Icon size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" />
+          <Icon size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
         )}
         <input
+          id={id}
           type={type}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className={`w-full ${Icon ? "pl-10" : "pl-4"} pr-4 py-3 rounded-xl input-field text-base`}
+          className={`field ${Icon ? "!pl-10" : ""}`}
         />
       </div>
     </div>
@@ -102,39 +104,34 @@ function LoginContent() {
   const handleSubmit = mode === "login" ? handleEmailLogin : handleRegister;
 
   return (
-    <div className="min-h-screen bg-hero-gradient flex items-center justify-center px-4 py-12">
-      <div className="relative z-10 w-full max-w-md">
+    <main className="desk flex min-h-[100dvh] items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden">
-              <Image src="/icon-logo.png" alt="SMC Logo" width={48} height={48} className="w-full h-full object-cover" />
-            </div>
-            <div className="text-left">
-              <p className="font-display font-bold text-2xl text-ink">SMC Booking</p>
-              <p className="text-sm text-ink-muted">ระบบจองห้องประชุม</p>
-            </div>
+        <h1 className="mb-6 text-center">
+          <Link href="/" className="inline-flex items-center gap-3 text-left no-underline">
+            <Image src="/icon-logo.png" alt="SMC Logo" width={48} height={48} className="h-12 w-12 rounded-btn object-cover" />
+            <span>
+              <span className="block text-2xl text-ink">SMC Booking</span>
+              <span className="block font-body text-sm font-medium text-muted">ระบบจองห้องประชุม</span>
+            </span>
           </Link>
-        </div>
+        </h1>
 
-        <div className="card rounded-2xl p-8">
+        <div className="stock p-6 sm:p-8">
 
           {/* Mode tabs */}
-          <div className="flex rounded-btn overflow-hidden mb-6 border border-line">
-            <button
-              type="button"
-              onClick={() => setMode("login")}
-              className={`flex-1 py-3 text-base font-semibold transition-all ${mode === "login" ? "bg-primary-600 text-ink-inverse" : "text-ink-muted hover:text-ink"}`}
-            >
-              เข้าสู่ระบบ
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("register")}
-              className={`flex-1 py-3 text-base font-semibold transition-all ${mode === "register" ? "bg-primary-600 text-ink-inverse" : "text-ink-muted hover:text-ink"}`}
-            >
-              สมัครสมาชิก
-            </button>
+          <div className="groove mb-6 grid grid-cols-2 gap-1">
+            {(["login", "register"] as Mode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={`min-h-[40px] rounded-btn font-medium transition-colors active:bg-paper-3 ${mode === m ? "riding text-ink" : "text-muted hover:text-ink"}`}
+              >
+                {m === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
+              </button>
+            ))}
           </div>
 
           {/* Form */}
@@ -159,62 +156,60 @@ function LoginContent() {
             />
 
             <div>
-              <label className="block text-sm font-semibold text-ink-muted mb-1.5">รหัสผ่าน</label>
+              <label htmlFor="password" className="mb-1 block text-sm font-medium text-ink-2">รหัสผ่าน</label>
               <div className="relative">
-                <Lock size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" />
+                <Lock size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                 <input
+                  id="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={mode === "register" ? "อย่างน้อย 8 ตัวอักษร" : "รหัสผ่าน"}
-                  className="w-full pl-10 pr-10 py-3 rounded-xl input-field text-base"
+                  className="field !pl-10 !pr-12"
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink-muted transition-colors"
+                  className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-input text-muted transition-colors hover:text-ink active:bg-paper-2"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3.5 btn-primary font-display font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
+            <button type="submit" disabled={loading} aria-busy={loading} className="btn btn-ink btn-lg w-full">
               {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <div className="w-4 h-4 border-2 border-ink-inverse/30 border-t-ink-inverse rounded-full animate-spin" />
-                  กำลังดำเนินการ...
-                </span>
+                <>
+                  <span className="spinner spinner--sm" />
+                  กำลังดำเนินการ…
+                </>
               ) : mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
             </button>
           </form>
 
           {mode === "register" && (
-            <p className="text-sm text-ink-subtle text-center mt-4">
+            <p className="mt-4 text-center text-sm text-muted">
               คุณจะได้รับอีเมลยืนยัน กรุณาตรวจสอบกล่องจดหมายของคุณ
             </p>
           )}
         </div>
 
-        <p className="text-center text-base text-ink-subtle mt-4">
-          <Link href="/" className="text-primary-600 hover:text-primary-700 transition-colors">
-            ← กลับหน้าหลัก
+        <p className="mt-4 text-center">
+          <Link href="/" className="inline-flex min-h-[44px] items-center text-ink-2 underline hover:text-ink">
+            กลับหน้าหลัก
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function LoginPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-app flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+      <div className="flex min-h-[100dvh] items-center justify-center">
+        <span className="spinner" />
       </div>
     }>
       <LoginContent />

@@ -22,9 +22,9 @@ export default function UpdateLog() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1 text-xs text-ink-subtle hover:text-ink-muted hover:underline underline-offset-2 transition-colors">
-        <History size={12} />
-        บันทึกการอัปเดต · {formatDay(CHANGELOG[0].date)}
+        className="inline-flex min-h-[44px] items-center gap-2 text-sm text-muted decoration-[var(--color-accent-2)] underline-offset-2 transition-colors hover:text-ink hover:underline active:text-ink-2">
+        <History size={14} aria-hidden="true" />
+        บันทึกการอัปเดต ({formatDay(CHANGELOG[0].date)})
       </button>
 
       <AnimatePresence>
@@ -33,7 +33,7 @@ export default function UpdateLog() {
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[90] grid place-items-center bg-ink/30 p-4"
+            className="fixed inset-0 z-[90] grid place-items-center bg-scrim p-4"
           >
             <motion.div
               role="dialog" aria-modal="true" aria-labelledby="update-log-title"
@@ -42,14 +42,14 @@ export default function UpdateLog() {
               exit={{ opacity: 0, y: 12, scale: 0.97 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="card rounded-2xl w-full max-w-sm max-h-[70vh] flex flex-col"
+              className="stock flex max-h-[70dvh] w-full max-w-sm flex-col"
             >
-              <div className="flex items-center justify-between border-b border-line px-5 py-3">
+              <div className="flex items-center justify-between border-b border-rule px-5 py-3">
                 <h2 id="update-log-title" className="flex items-center gap-2 text-lg text-ink">
-                  <History size={18} className="text-primary-600" /> บันทึกการอัปเดต
+                  <History size={18} aria-hidden="true" /> บันทึกการอัปเดต
                 </h2>
                 <button type="button" aria-label="ปิด" autoFocus onClick={() => setOpen(false)}
-                  className="w-8 h-8 grid place-items-center rounded-full text-ink-subtle hover:text-ink hover:bg-surface-hover transition-all">
+                  className="btn btn-quiet btn-icon">
                   <X size={16} />
                 </button>
               </div>
@@ -57,9 +57,9 @@ export default function UpdateLog() {
                 {CHANGELOG.map((release) => (
                   <li key={release.date}>
                     <p>
-                      <span className="rounded-full bg-primary-50 px-2 text-sm font-semibold text-primary-700">{formatDay(release.date)}</span>
+                      <span className="tag">{formatDay(release.date)}</span>
                     </p>
-                    <ul className="mt-1.5 list-disc pl-5 space-y-1 text-sm text-ink-muted">
+                    <ul className="mt-1.5 list-disc pl-5 space-y-1 text-sm text-ink-2">
                       {release.changes.map((change) => <li key={change}>{change}</li>)}
                     </ul>
                   </li>

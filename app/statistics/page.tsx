@@ -7,6 +7,7 @@ import MonthCalendar, { dayLayoutId } from "@/components/MonthCalendar";
 import ReservationCard from "@/components/ReservationCard";
 import SortSelect from "@/components/SortSelect";
 import { sortReservations, SortKey, DAY_SORTS } from "@/lib/sortReservations";
+import PageHeader from "@/components/PageHeader";
 import { createClient } from "@/lib/supabase/client";
 import { format, startOfMonth, endOfMonth, subMonths, eachDayOfInterval, isSameDay } from "date-fns";
 import { th } from "date-fns/locale";
@@ -14,7 +15,7 @@ import { Reservation, EQUIPMENT_OPTIONS, getRoomTheme } from "@/types";
 import { getRoomStyle } from "@/lib/roomStyles";
 import { exportReservationsToExcel } from "@/lib/exportExcel";
 import { StatCardSkeleton, RoomCardSkeleton, BarRowSkeleton, BarChartSkeleton } from "@/components/Skeleton";
-import { BarChart3, Calendar, Clock, TrendingUp, Building2, BarChart2, Projector, Volume2, CalendarRange, X, FileSpreadsheet } from "lucide-react";
+import { BarChart3, TrendingUp, BarChart2, Projector, Volume2, CalendarRange, ChevronLeft, ChevronRight, X, FileSpreadsheet } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ICON_MAP: Record<string, React.ElementType> = { BarChart2, Projector, Volume2 };
@@ -147,150 +148,134 @@ function StatisticsContent() {
   const maxMonthlyCount = Math.max(...monthlyBreakdown.map((m) => m.count), 1);
   const isCurrentYear = selectedYear >= new Date().getFullYear();
 
-  const StatCard = ({ icon: Icon, label, value, sublabel, color = "primary" }: {
-    icon: any; label: string; value: string | number; sublabel?: string; color?: "primary" | "accent" | "success";
-  }) => (
-    <div className="card rounded-2xl p-5">
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-3 ${
-        color === "primary" ? "bg-primary-50 text-primary-600" :
-        color === "accent" ? "bg-accent-50 text-accent-600" : "bg-success-bg text-success"
-      }`}>
-        <Icon size={20} />
-      </div>
-      <p className="font-display text-3xl font-bold text-ink mb-0.5">{value}</p>
-      <p className="text-sm font-semibold text-ink-muted">{label}</p>
-      {sublabel && <p className="text-xs text-ink-subtle mt-0.5">{sublabel}</p>}
+  const Stat = ({ label, value, sublabel }: { label: string; value: string | number; sublabel?: string }) => (
+    <div className="min-w-0 p-4 sm:p-6">
+      <p className="text-sm font-medium text-ink-2">{label}</p>
+      <p className="fig text-3xl text-ink">{value}</p>
+      {sublabel && <p className="text-sm text-muted">{sublabel}</p>}
     </div>
   );
+
+  // One room's totals for the month or year shown.
+  const roomPanel = (room: string, id: string, res: Reservation[], total: number) => {
+    const style = getRoomStyle(getRoomTheme(id));
+    const share = total ? res.length / total : 0;
+    return (
+      <div key={id} className="p-4 sm:p-6">
+        <div className="mb-3 flex items-center gap-3">
+          <span className={style.badgeBg}>{id === "smc-601" ? "601" : "605"}</span>
+          <h3>{room}</h3>
+          <span className="ml-auto text-sm text-muted"><span className="fig text-base text-ink">{res.length}</span> ครั้ง</span>
+        </div>
+        <div className="flex justify-between text-muted">
+          <span>ชั่วโมงรวม</span>
+          <span className="text-ink"><span className="fig">{totalHours(res).toFixed(1)}</span> ชม.</span>
+        </div>
+        <div className="flex justify-between text-muted">
+          <span>สัดส่วน</span>
+          <span className="fig text-ink">{Math.round(share * 100)}%</span>
+        </div>
+        <div className="track mt-3">
+          <span className={style.dot} style={{ transform: `scaleX(${share})` }} />
+        </div>
+      </div>
+    );
+  };
 
   const isCurrentMonth = selectedMonth.getMonth() >= new Date().getMonth() &&
     selectedMonth.getFullYear() >= new Date().getFullYear();
 
+  const statGrid = "stock grid grid-cols-2 divide-rule lg:grid-cols-4 lg:divide-x";
+  const roomGrid = "stock grid grid-cols-1 divide-y divide-rule sm:grid-cols-2 sm:divide-x sm:divide-y-0";
+
   return (
-    <div className="min-h-screen bg-app">
+    <div className="min-h-[100dvh]">
       <Navbar />
-      <div className="pt-16">
-        <div className="relative overflow-hidden bg-hero-gradient">
-          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10">
-            <h1 className="page-title text-ink mb-2">
-              สถิติการจอง
-            </h1>
-            <p className="text-ink-muted text-lg font-medium">ภาพรวมการใช้งานห้องประชุม SMC</p>
-          </div>
-        </div>
+      <main className="pt-16">
+        <div className="wrap space-y-6 pb-16">
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-x-6">
+            <PageHeader title="สถิติการจอง" lead="ภาพรวมการใช้งานห้องประชุม SMC" />
 
-          {/* View switch — mirrors the navbar's "สถิติการจอง" dropdown */}
-          <div className="flex gap-2">
-            <button
-              onClick={() => switchView("month")}
-              className={`px-5 py-2.5 rounded-btn text-base font-semibold transition-all ${view === "month" ? "bg-primary-600 text-ink-inverse" : "btn-outline"}`}
-            >
-              สรุปรายเดือน
-            </button>
-            <button
-              onClick={() => switchView("year")}
-              className={`px-5 py-2.5 rounded-btn text-base font-semibold transition-all ${view === "year" ? "bg-primary-600 text-ink-inverse" : "btn-outline"}`}
-            >
-              สรุปรายปี
-            </button>
+            {/* View switch — mirrors the navbar's "สถิติการจอง" dropdown */}
+            <div className="groove mb-6 inline-grid grid-cols-2 gap-1">
+              {(["month", "year"] as StatsView[]).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => switchView(v)}
+                  className={`min-h-[40px] whitespace-nowrap rounded-btn px-4 font-medium transition-colors active:bg-paper-3 ${view === v ? "riding text-ink" : "text-muted hover:text-ink"}`}
+                >
+                  {v === "month" ? "สรุปรายเดือน" : "สรุปรายปี"}
+                </button>
+              ))}
+            </div>
           </div>
 
           {view === "month" && (
           <>
 
           {/* Month selector */}
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setSelectedMonth((m) => subMonths(m, 1))}
-                className="px-4 py-2.5 btn-outline text-base font-medium"
-              >
-                ← เดือนก่อน
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={() => setSelectedMonth((m) => subMonths(m, 1))} className="btn">
+                <ChevronLeft size={16} aria-hidden="true" />
+                เดือนก่อน
               </button>
-              <span className="font-display font-bold text-ink text-xl">
-                {format(selectedMonth, "MMMM yyyy", { locale: th })}
-              </span>
+              <h2 aria-live="polite">{format(selectedMonth, "MMMM yyyy", { locale: th })}</h2>
               <button
+                type="button"
                 onClick={() => { if (!isCurrentMonth) setSelectedMonth((m) => { const n = new Date(m); n.setMonth(n.getMonth() + 1); return n; }); }}
                 disabled={isCurrentMonth}
-                className="px-4 py-2.5 btn-outline text-base font-medium disabled:opacity-30 disabled:cursor-not-allowed"
+                className="btn"
               >
-                เดือนถัดไป →
+                เดือนถัดไป
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
             <button
+              type="button"
               onClick={() => exportReservationsToExcel(monthReservations, `การจอง-${format(selectedMonth, "yyyy-MM")}.xlsx`)}
               disabled={monthReservations.length === 0}
-              className="flex items-center gap-2 px-4 py-2.5 btn-outline text-base font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+              className="btn btn-ink"
             >
-              <FileSpreadsheet size={18} />
+              <FileSpreadsheet size={18} aria-hidden="true" />
               ส่งออกเป็น Excel
             </button>
           </div>
 
-          {/* Stat cards */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Totals */}
+          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={statGrid}>
             {loading ? (
               <>
                 <StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton />
               </>
             ) : (
               <>
-                <StatCard icon={Calendar} label="การจองทั้งหมด" value={monthReservations.length} sublabel="ครั้ง" color="primary" />
-                <StatCard icon={Clock} label="ชั่วโมงรวม" value={totalHours(monthReservations).toFixed(1)} sublabel="ชั่วโมง" color="accent" />
-                <StatCard icon={Building2} label="วันที่มีการจอง" value={new Set(monthReservations.map((r) => r.date)).size} sublabel="วัน" color="success" />
-                <StatCard icon={BarChart3} label="เฉลี่ยต่อวัน" value={
+                <Stat label="การจองทั้งหมด" value={monthReservations.length} sublabel="ครั้ง" />
+                <Stat label="ชั่วโมงรวม" value={totalHours(monthReservations).toFixed(1)} sublabel="ชั่วโมง" />
+                <Stat label="วันที่มีการจอง" value={new Set(monthReservations.map((r) => r.date)).size} sublabel="วัน" />
+                <Stat label="เฉลี่ยต่อวัน" value={
                   new Set(monthReservations.map((r) => r.date)).size > 0
                     ? (monthReservations.length / new Set(monthReservations.map((r) => r.date)).size).toFixed(1)
                     : "0"
-                } sublabel="ครั้ง/วัน" color="primary" />
+                } sublabel="ครั้ง/วัน" />
               </>
             )}
           </motion.div>
 
           {/* Room comparison */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={roomGrid}>
             {loading ? (
               <>
                 <RoomCardSkeleton /><RoomCardSkeleton />
               </>
             ) : (
-              [
-                { room: "SMC 601", id: "smc-601", res: room601 },
-                { room: "SMC 605", id: "smc-605", res: room605 },
-              ].map(({ room, id, res }) => {
-                const style = getRoomStyle(getRoomTheme(id));
-                return (
-                  <div key={id} className="card rounded-2xl p-5">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-ink">{room}</h3>
-                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${style.badgeBg}`}>
-                        {res.length} ครั้ง
-                      </span>
-                    </div>
-                    <div className="space-y-2 text-base">
-                      <div className="flex justify-between text-ink-muted">
-                        <span>ชั่วโมงรวม</span>
-                        <span className="text-ink font-semibold">{totalHours(res).toFixed(1)} ชม.</span>
-                      </div>
-                      <div className="flex justify-between text-ink-muted">
-                        <span>สัดส่วน</span>
-                        <span className="text-ink font-semibold">
-                          {monthReservations.length ? Math.round((res.length / monthReservations.length) * 100) : 0}%
-                        </span>
-                      </div>
-                    </div>
-                    <div className="mt-3 h-2 rounded-full bg-surface-muted overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-700 ${style.dot}`}
-                        style={{ width: monthReservations.length ? `${(res.length / monthReservations.length) * 100}%` : "0%" }}
-                      />
-                    </div>
-                  </div>
-                );
-              })
+              <>
+                {roomPanel("SMC 601", "smc-601", room601, monthReservations.length)}
+                {roomPanel("SMC 605", "smc-605", room605, monthReservations.length)}
+              </>
             )}
           </motion.div>
 
@@ -301,99 +286,70 @@ function StatisticsContent() {
           <>
 
           {/* Year selector */}
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setSelectedYear((y) => y - 1)}
-                className="px-4 py-2.5 btn-outline text-base font-medium"
-              >
-                ← ปีก่อน
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={() => setSelectedYear((y) => y - 1)} className="btn">
+                <ChevronLeft size={16} aria-hidden="true" />
+                ปีก่อน
               </button>
-              <span className="font-display font-bold text-ink text-xl">{selectedYear}</span>
+              <h2 className="fig" aria-live="polite">{selectedYear}</h2>
               <button
+                type="button"
                 onClick={() => { if (!isCurrentYear) setSelectedYear((y) => y + 1); }}
                 disabled={isCurrentYear}
-                className="px-4 py-2.5 btn-outline text-base font-medium disabled:opacity-30 disabled:cursor-not-allowed"
+                className="btn"
               >
-                ปีถัดไป →
+                ปีถัดไป
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
             <button
+              type="button"
               onClick={() => exportReservationsToExcel(yearReservations, `การจอง-${selectedYear}.xlsx`)}
               disabled={yearReservations.length === 0}
-              className="flex items-center gap-2 px-4 py-2.5 btn-outline text-base font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+              className="btn btn-ink"
             >
-              <FileSpreadsheet size={18} />
+              <FileSpreadsheet size={18} aria-hidden="true" />
               ส่งออกเป็น Excel
             </button>
           </div>
 
-          {/* Stat cards */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Totals */}
+          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={statGrid}>
             {yearLoading ? (
               <>
                 <StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton />
               </>
             ) : (
               <>
-                <StatCard icon={Calendar} label="การจองทั้งหมด" value={yearReservations.length} sublabel="ครั้ง" color="primary" />
-                <StatCard icon={Clock} label="ชั่วโมงรวม" value={totalHours(yearReservations).toFixed(1)} sublabel="ชั่วโมง" color="accent" />
-                <StatCard icon={Building2} label="วันที่มีการจอง" value={yearActiveDays} sublabel="วัน" color="success" />
-                <StatCard icon={BarChart3} label="เฉลี่ยต่อวัน" value={
+                <Stat label="การจองทั้งหมด" value={yearReservations.length} sublabel="ครั้ง" />
+                <Stat label="ชั่วโมงรวม" value={totalHours(yearReservations).toFixed(1)} sublabel="ชั่วโมง" />
+                <Stat label="วันที่มีการจอง" value={yearActiveDays} sublabel="วัน" />
+                <Stat label="เฉลี่ยต่อวัน" value={
                   yearActiveDays > 0 ? (yearReservations.length / yearActiveDays).toFixed(1) : "0"
-                } sublabel="ครั้ง/วัน" color="primary" />
+                } sublabel="ครั้ง/วัน" />
               </>
             )}
           </motion.div>
 
           {/* Room comparison */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={roomGrid}>
             {yearLoading ? (
               <>
                 <RoomCardSkeleton /><RoomCardSkeleton />
               </>
             ) : (
-              [
-                { room: "SMC 601", id: "smc-601", res: yearRoom601 },
-                { room: "SMC 605", id: "smc-605", res: yearRoom605 },
-              ].map(({ room, id, res }) => {
-                const style = getRoomStyle(getRoomTheme(id));
-                return (
-                  <div key={id} className="card rounded-2xl p-5">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-ink">{room}</h3>
-                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${style.badgeBg}`}>
-                        {res.length} ครั้ง
-                      </span>
-                    </div>
-                    <div className="space-y-2 text-base">
-                      <div className="flex justify-between text-ink-muted">
-                        <span>ชั่วโมงรวม</span>
-                        <span className="text-ink font-semibold">{totalHours(res).toFixed(1)} ชม.</span>
-                      </div>
-                      <div className="flex justify-between text-ink-muted">
-                        <span>สัดส่วน</span>
-                        <span className="text-ink font-semibold">
-                          {yearReservations.length ? Math.round((res.length / yearReservations.length) * 100) : 0}%
-                        </span>
-                      </div>
-                    </div>
-                    <div className="mt-3 h-2 rounded-full bg-surface-muted overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-700 ${style.dot}`}
-                        style={{ width: yearReservations.length ? `${(res.length / yearReservations.length) * 100}%` : "0%" }}
-                      />
-                    </div>
-                  </div>
-                );
-              })
+              <>
+                {roomPanel("SMC 601", "smc-601", yearRoom601, yearReservations.length)}
+                {roomPanel("SMC 605", "smc-605", yearRoom605, yearReservations.length)}
+              </>
             )}
           </motion.div>
 
           {/* Monthly breakdown chart */}
-          <div className="card rounded-2xl p-6">
-            <h3 className="text-ink mb-5 flex items-center gap-2">
-              <CalendarRange size={20} className="text-primary-600" />
+          <div className="stock min-w-0 p-4 sm:p-6">
+            <h3 className="mb-5 flex items-center gap-2">
+              <CalendarRange size={18} aria-hidden="true" />
               การจองรายเดือน
             </h3>
             <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
@@ -401,22 +357,18 @@ function StatisticsContent() {
                 <BarChartSkeleton bars={12} />
               ) : (
                 <>
-                  <div className="flex items-end gap-2 h-40">
+                  <div className="flex h-40 items-end gap-1 sm:gap-2">
                     {monthlyBreakdown.map(({ label, count }) => (
-                      <div key={label} className="flex-1 flex flex-col items-center gap-1.5">
-                        <div className="w-full flex items-end justify-center" style={{ height: "112px" }}>
-                          <div
-                            className="w-full rounded-t-lg bg-primary-500 transition-all duration-700 hover:bg-primary-600"
-                            style={{ height: `${(count / maxMonthlyCount) * 112}px`, minHeight: count > 0 ? "4px" : "0" }}
-                            title={`${count} ครั้ง`}
-                          />
+                      <div key={label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                        <div className="h-28 w-full">
+                          <span className="column" style={{ transform: `scaleY(${count / maxMonthlyCount})` }} title={`${count} ครั้ง`} />
                         </div>
-                        <span className="text-xs text-ink-subtle whitespace-nowrap">{label}</span>
+                        <span className="whitespace-nowrap text-xs text-muted">{label}</span>
                       </div>
                     ))}
                   </div>
                   {yearReservations.length === 0 && (
-                    <p className="text-sm text-ink-subtle text-center py-4">ไม่มีการจองในปีนี้</p>
+                    <p className="py-4 text-center text-sm text-muted">ไม่มีการจองในปีนี้</p>
                   )}
                 </>
               )}
@@ -429,10 +381,13 @@ function StatisticsContent() {
           {view === "month" && (
           <>
 
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <div className="min-w-0 space-y-6">
+
           {/* Equipment usage */}
-          <div className="card rounded-2xl p-6">
-            <h3 className="text-ink mb-5 flex items-center gap-2">
-              <BarChart3 size={20} className="text-primary-600" />
+          <div className="stock min-w-0 p-4 sm:p-6">
+            <h3 className="mb-5 flex items-center gap-2">
+              <BarChart3 size={18} aria-hidden="true" />
               การใช้อุปกรณ์
             </h3>
             <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="space-y-3">
@@ -447,26 +402,23 @@ function StatisticsContent() {
                     const pct = maxEquipCount > 0 ? (eq.count / maxEquipCount) * 100 : 0;
                     return (
                       <div key={eq.id} className="flex items-center gap-4">
-                        <div className="w-9 h-9 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center flex-shrink-0">
-                          {IconComp && <IconComp size={16} />}
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-base text-ink-muted">{eq.label}</span>
-                            <span className="text-base font-semibold text-ink">{eq.count} ครั้ง</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1 flex items-center justify-between gap-3">
+                            <span className="flex items-center gap-2 text-ink-2">
+                              {IconComp && <IconComp size={16} aria-hidden="true" />}
+                              {eq.label}
+                            </span>
+                            <span className="text-muted"><span className="fig text-ink">{eq.count}</span> ครั้ง</span>
                           </div>
-                          <div className="h-2 rounded-full bg-surface-muted overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-primary-600 transition-all duration-700"
-                              style={{ width: `${pct}%` }}
-                            />
+                          <div className="track">
+                            <span className="bar" style={{ transform: `scaleX(${pct / 100})` }} />
                           </div>
                         </div>
                       </div>
                     );
                   })}
                   {equipmentCounts.every((e) => e.count === 0) && (
-                    <p className="text-sm text-ink-subtle text-center py-4">ไม่มีการใช้อุปกรณ์เพิ่มเติมในเดือนนี้</p>
+                    <p className="py-4 text-center text-sm text-muted">ไม่มีการใช้อุปกรณ์เพิ่มเติมในเดือนนี้</p>
                   )}
                 </>
               )}
@@ -474,9 +426,9 @@ function StatisticsContent() {
           </div>
 
           {/* Time distribution */}
-          <div className="card rounded-2xl p-6">
-            <h3 className="text-ink mb-5 flex items-center gap-2">
-              <BarChart3 size={20} className="text-primary-600" />
+          <div className="stock min-w-0 p-4 sm:p-6">
+            <h3 className="mb-5 flex items-center gap-2">
+              <BarChart3 size={18} aria-hidden="true" />
               การกระจายตามช่วงเวลา
             </h3>
             <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
@@ -484,32 +436,28 @@ function StatisticsContent() {
                 <BarChartSkeleton bars={10} />
               ) : (
                 <>
-                  <div className="flex items-end gap-2 h-40">
+                  <div className="flex h-40 items-end gap-1 sm:gap-2">
                     {hourDistribution.map(({ label, count }) => (
-                      <div key={label} className="flex-1 flex flex-col items-center gap-1">
-                        <div className="w-full flex items-end justify-center" style={{ height: "112px" }}>
-                          <div
-                            className="w-full rounded-t-lg bg-primary-500 transition-all duration-700 hover:bg-primary-600"
-                            style={{ height: `${(count / maxHourCount) * 112}px`, minHeight: count > 0 ? "4px" : "0" }}
-                            title={`${count} ครั้ง`}
-                          />
+                      <div key={label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                        <div className="h-28 w-full">
+                          <span className="column" style={{ transform: `scaleY(${count / maxHourCount})` }} title={`${count} ครั้ง`} />
                         </div>
-                        <span className="text-xs text-ink-subtle rotate-[-35deg] origin-top-right translate-x-1 whitespace-nowrap">
-                          {label}
-                        </span>
+                        <span className="fig text-xs text-muted">{label.slice(0, 2)}</span>
                       </div>
                     ))}
                   </div>
-                  <p className="text-xs text-ink-subtle text-center mt-8">ช่วงเวลา (น.)</p>
+                  <p className="mt-2 text-center text-sm text-muted">ช่วงเวลา (น.)</p>
                 </>
               )}
             </motion.div>
           </div>
 
+          </div>
+
           {/* Calendar heatmap — reuses MonthCalendar in density mode */}
-          <div className="card rounded-2xl p-6">
-            <h3 className="text-ink mb-5 flex items-center gap-2">
-              <TrendingUp size={20} className="text-primary-600" />
+          <div className="stock min-w-0 p-4 sm:p-6">
+            <h3 className="mb-5 flex items-center gap-2">
+              <TrendingUp size={18} aria-hidden="true" />
               ความหนาแน่นการจองรายวัน
             </h3>
             <MonthCalendar
@@ -532,26 +480,30 @@ function StatisticsContent() {
                   exit={{ opacity: 0 }}
                   onClick={() => setSelectedDay(null)}
                 >
-                  <div className="absolute inset-0 bg-ink/40" />
+                  <div className="absolute inset-0 bg-scrim" />
                   <motion.div
                     layoutId={dayLayoutId(selectedDay)}
                     transition={{ type: "spring", bounce: 0.15, duration: 0.4 }}
                     onClick={(e) => e.stopPropagation()}
-                    className="relative card rounded-2xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto"
+                    role="dialog"
+                    aria-modal="true"
+                    className="relative max-h-[80dvh] w-full max-w-xl overflow-y-auto rounded-card bg-paper-2 p-4 sm:p-6"
                   >
                     <div className="flex items-center justify-between mb-4">
-                      <h4 className="font-display font-bold text-ink text-xl">
+                      <h4 className="font-display text-xl font-semibold text-ink">
                         {format(selectedDay, "EEEE d MMMM yyyy", { locale: th })}
                       </h4>
                       <button
                         onClick={() => setSelectedDay(null)}
-                        className="p-2 rounded-btn text-ink-subtle hover:text-ink hover:bg-surface-hover transition-all"
+                        type="button"
+                        aria-label="ปิด"
+                        className="btn btn-quiet btn-icon"
                       >
-                        <X size={18} />
+                        <X size={18} aria-hidden="true" />
                       </button>
                     </div>
                     {selectedDayReservations.length === 0 ? (
-                      <p className="text-sm text-ink-subtle text-center py-6">ไม่มีการจองในวันนี้</p>
+                      <p className="py-6 text-center text-sm text-muted">ไม่มีการจองในวันนี้</p>
                     ) : (
                       <div className="space-y-3">
                         {selectedDayReservations.length > 1 && (
@@ -569,12 +521,13 @@ function StatisticsContent() {
               )}
             </AnimatePresence>
           </div>
+          </div>
 
           </>
           )}
 
         </div>
-      </div>
+      </main>
     </div>
   );
 }
@@ -582,8 +535,8 @@ function StatisticsContent() {
 export default function StatisticsPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-app flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+      <div className="flex min-h-[100dvh] items-center justify-center">
+        <span className="spinner" />
       </div>
     }>
       <StatisticsContent />
