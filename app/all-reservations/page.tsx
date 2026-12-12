@@ -8,6 +8,9 @@ import { Reservation } from "@/types";
 import { Calendar, Search } from "lucide-react";
 import FilterTabs, { ReservationFilter, FILTER_ORDER } from "@/components/FilterTabs";
 import ReservationCard from "@/components/ReservationCard";
+import SortSelect from "@/components/SortSelect";
+import { sortReservations, SortKey, ALL_LIST_SORTS } from "@/lib/sortReservations";
+import { useMinute, countdowns } from "@/lib/nextBooking";
 import { ReservationCardSkeleton } from "@/components/Skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -33,6 +36,8 @@ export default function AllReservationsPage() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<ReservationFilter>("upcoming");
+  const [sort, setSort] = useState<SortKey>("soonest");
+  const minute = useMinute();
   const [searchQuery, setSearchQuery] = useState("");
   const filterDirectionRef = useRef(1);
   // True on the render right after `loading` flips to false, so that specific swap
@@ -74,7 +79,7 @@ export default function AllReservationsPage() {
 
   const isPastRes = (r: Reservation) => isBefore(new Date(r.date + "T" + r.end_time), new Date());
 
-  const filteredReservations = reservations.filter((r) => {
+  const filteredReservations = sortReservations(reservations, sort).filter((r) => {
     let matchFilter = true;
     if (filter === "upcoming") matchFilter = r.status === "confirmed" && !isPastRes(r);
     if (filter === "past") matchFilter = r.status === "confirmed" && isPastRes(r);
@@ -85,6 +90,8 @@ export default function AllReservationsPage() {
 
     return matchFilter && matchSearch;
   });
+
+  const soon = countdowns(reservations, minute);
 
   const filterCounts: Record<ReservationFilter, number> = {
     all: reservations.length,
@@ -110,7 +117,7 @@ export default function AllReservationsPage() {
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16">
           {/* Controls: Search and Filters */}
-          <div className="flex flex-col md:flex-row gap-4 mb-6">
+          <div className="flex flex-col md:flex-row gap-4 mb-3">
             <div className="flex-1 space-y-2">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle" size={20} />
@@ -125,6 +132,9 @@ export default function AllReservationsPage() {
             </div>
 
             <FilterTabs value={filter} onChange={handleFilterChange} counts={filterCounts} />
+          </div>
+          <div className="mb-6 flex justify-end">
+            <SortSelect value={sort} onChange={setSort} options={ALL_LIST_SORTS} />
           </div>
 
           {/* Content — layout animates the container's height as it swaps
@@ -150,7 +160,7 @@ export default function AllReservationsPage() {
               ) : (
                 <motion.div key={`list-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="space-y-4">
                   {filteredReservations.map((res: any) => (
-                    <ReservationCard key={res.id} res={res} showUser />
+                    <ReservationCard key={res.id} res={res} showUser countdown={soon.get(res.id)} />
                   ))}
                 </motion.div>
               )}

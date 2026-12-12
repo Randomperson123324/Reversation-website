@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import MonthCalendar, { dayLayoutId } from "@/components/MonthCalendar";
 import ReservationCard from "@/components/ReservationCard";
+import SortSelect from "@/components/SortSelect";
+import { sortReservations, SortKey, DAY_SORTS } from "@/lib/sortReservations";
 import { createClient } from "@/lib/supabase/client";
 import { format, startOfMonth, endOfMonth, subMonths, eachDayOfInterval, isSameDay } from "date-fns";
 import { th } from "date-fns/locale";
@@ -27,6 +29,7 @@ function StatisticsContent() {
   const [yearReservations, setYearReservations] = useState<Reservation[]>([]);
   const [yearLoading, setYearLoading] = useState(true);
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+  const [daySort, setDaySort] = useState<SortKey>("date-asc");
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
@@ -113,7 +116,7 @@ function StatisticsContent() {
     monthReservations.filter((r) => isSameDay(new Date(r.date + "T00:00:00"), date)).length;
 
   const selectedDayReservations = selectedDay
-    ? monthReservations.filter((r) => isSameDay(new Date(r.date + "T00:00:00"), selectedDay))
+    ? sortReservations(monthReservations.filter((r) => isSameDay(new Date(r.date + "T00:00:00"), selectedDay)), daySort)
     : [];
 
   const maxDayCount = Math.max(...days.map(getDayCount), 1);
@@ -551,6 +554,11 @@ function StatisticsContent() {
                       <p className="text-sm text-ink-subtle text-center py-6">ไม่มีการจองในวันนี้</p>
                     ) : (
                       <div className="space-y-3">
+                        {selectedDayReservations.length > 1 && (
+                          <div className="flex justify-end">
+                            <SortSelect value={daySort} onChange={setDaySort} options={DAY_SORTS} />
+                          </div>
+                        )}
                         {selectedDayReservations.map((res) => (
                           <ReservationCard key={res.id} res={res} />
                         ))}

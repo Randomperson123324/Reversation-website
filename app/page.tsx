@@ -11,6 +11,8 @@ import { Reservation, ROOMS, getRoomTheme, getRoomLabel } from "@/types";
 import { getRoomStyle } from "@/lib/roomStyles";
 import Navbar from "@/components/Navbar";
 import UpdateLog from "@/components/UpdateLog";
+import SortSelect from "@/components/SortSelect";
+import { sortReservations, SortKey, DAY_SORTS } from "@/lib/sortReservations";
 import MonthCalendar, { dateTransitionLayoutId } from "@/components/MonthCalendar";
 import { Plus, Calendar, BarChart3, Clock, UserRoundCheck } from "lucide-react";
 import { motion } from "framer-motion";
@@ -20,6 +22,7 @@ export default function HomePage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
   const [loading, setLoading] = useState(true);
+  const [daySort, setDaySort] = useState<SortKey>("date-asc");
   const router = useRouter();
   const supabase = createClient();
   const { beginTransition, isTransitioning } = usePageTransition();
@@ -52,7 +55,7 @@ export default function HomePage() {
     };
   };
 
-  const selectedDateReservations = getDayReservations(selectedDate);
+  const selectedDateReservations = sortReservations(getDayReservations(selectedDate), daySort);
 
   // Monthly stats per room
   const getMonthStats = (roomId: string) => {
@@ -218,9 +221,14 @@ export default function HomePage() {
 
             {/* Selected date detail */}
             <div className="card rounded-2xl p-5">
-              <h2 className="text-ink mb-3">
-                {format(selectedDate, "d MMMM yyyy", { locale: th })}
-              </h2>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-ink">
+                  {format(selectedDate, "d MMMM yyyy", { locale: th })}
+                </h2>
+                {!loading && selectedDateReservations.length > 1 && (
+                  <SortSelect value={daySort} onChange={setDaySort} options={DAY_SORTS} />
+                )}
+              </div>
               <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
               {loading ? (
                 <div className="space-y-2">

@@ -6,6 +6,7 @@ import { th } from "date-fns/locale";
 import { Calendar, Clock, Trash2 } from "lucide-react";
 import { Reservation, EQUIPMENT_OPTIONS, getRoomTheme, getRoomLabel } from "@/types";
 import { getRoomStyle } from "@/lib/roomStyles";
+import { Countdown, spellMinutes } from "@/lib/nextBooking";
 
 type ReservationWithExtras = Reservation & {
   user_name?: string;
@@ -26,6 +27,8 @@ interface ReservationCardProps {
   onRequestCancel?: () => void;
   onConfirmCancel?: () => void;
   onDismissCancel?: () => void;
+  /** Set on the nearest booking: marks the card out and counts down to it. */
+  countdown?: Countdown;
 }
 
 const getRoomIds = (res: ReservationWithExtras): string[] =>
@@ -40,6 +43,7 @@ export default function ReservationCard({
   onRequestCancel,
   onConfirmCancel,
   onDismissCancel,
+  countdown,
 }: ReservationCardProps) {
   const isPast = isBefore(new Date(res.date + "T" + res.end_time), new Date());
   const isCancelled = res.status === "cancelled";
@@ -50,8 +54,17 @@ export default function ReservationCard({
     <div
       className={`card rounded-2xl transition-all ${
         isCancelled ? "opacity-60" : !isPast ? "hover:border-primary-200" : ""
-      }`}
+      } ${countdown ? "overflow-hidden outline outline-2 -outline-offset-2 outline-primary-600" : ""}`}
     >
+      {countdown && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-primary-600 px-5 py-3 text-ink-inverse">
+          <p className="font-display text-lg font-bold">{countdown.state === "now" ? "กำลังใช้ห้องอยู่" : "การจองถัดไป"}</p>
+          <p>
+            {countdown.state === "now" ? "เหลืออีก" : "อีก"} <span className="font-display text-3xl font-bold">{countdown.minutes.toLocaleString("th-TH")}</span> นาที
+            {countdown.minutes >= 60 && <span className="block text-sm sm:ml-2 sm:inline">({spellMinutes(countdown.minutes)})</span>}
+          </p>
+        </div>
+      )}
       {/* ── Header: status, title, requester details, cancel/user action ── */}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 px-5 pt-5 pb-3">
         <div className="flex-1 min-w-0">

@@ -11,6 +11,9 @@ import { Calendar, Plus } from "lucide-react";
 import Link from "next/link";
 import FilterTabs, { ReservationFilter, FILTER_ORDER } from "@/components/FilterTabs";
 import ReservationCard from "@/components/ReservationCard";
+import SortSelect from "@/components/SortSelect";
+import { sortReservations, SortKey, LIST_SORTS } from "@/lib/sortReservations";
+import { useMinute, countdowns } from "@/lib/nextBooking";
 import { ReservationCardSkeleton } from "@/components/Skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -36,6 +39,8 @@ export default function MyReservationsPage() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<ReservationFilter>("upcoming");
+  const [sort, setSort] = useState<SortKey>("soonest");
+  const minute = useMinute();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const filterDirectionRef = useRef(1);
@@ -100,12 +105,14 @@ export default function MyReservationsPage() {
 
   const isPastRes = (r: Reservation) => isBefore(new Date(r.date + "T" + r.end_time), new Date());
 
-  const filteredReservations = reservations.filter((r) => {
+  const filteredReservations = sortReservations(reservations, sort).filter((r) => {
     if (filter === "upcoming") return r.status === "confirmed" && !isPastRes(r);
     if (filter === "past") return r.status === "confirmed" && isPastRes(r);
     if (filter === "cancelled") return r.status === "cancelled";
     return true;
   });
+
+  const soon = countdowns(reservations, minute);
 
   const filterCounts: Record<ReservationFilter, number> = {
     all: reservations.length,
@@ -131,8 +138,9 @@ export default function MyReservationsPage() {
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16">
           {/* Filters */}
-          <div className="mb-6">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <FilterTabs value={filter} onChange={handleFilterChange} counts={filterCounts} />
+            <SortSelect value={sort} onChange={setSort} options={LIST_SORTS} />
           </div>
 
           {/* Content — layout animates the container's height as it swaps
@@ -171,6 +179,7 @@ export default function MyReservationsPage() {
                     <ReservationCard
                       key={res.id}
                       res={res}
+                      countdown={soon.get(res.id)}
                       cancellable
                       isConfirmingCancel={confirmDelete === res.id}
                       isCancelling={deletingId === res.id}

@@ -19,6 +19,8 @@ import {
   BarChart2, Projector, Volume2, Wrench,
   Phone, GraduationCap, User, FileText, X, CircleAlert, DoorOpen,
 } from "lucide-react";
+import SortSelect from "@/components/SortSelect";
+import { sortReservations, SortKey, SLOT_SORTS } from "@/lib/sortReservations";
 
 const ICON_MAP: Record<string, React.ElementType> = { BarChart2, Projector, Volume2 };
 
@@ -65,6 +67,7 @@ function RoomSlotGrid({
   isSlotBooked: (slot: string) => boolean;
   reservations: Reservation[];
 }) {
+  const [sort, setSort] = useState<SortKey>("date-asc");
   const slotClass = (slot: string) => {
     const booked = isSlotBooked(slot);
     if (booked) return "bg-danger-bg border-danger-line text-danger cursor-not-allowed opacity-60";
@@ -103,7 +106,12 @@ function RoomSlotGrid({
       {/* Existing bookings */}
       {reservations.length > 0 && (
         <div className="space-y-1.5 pt-1">
-          {reservations.map((r) => (
+          {reservations.length > 1 && (
+            <div className="flex justify-end">
+              <SortSelect value={sort} onChange={setSort} options={SLOT_SORTS} />
+            </div>
+          )}
+          {sortReservations(reservations, sort).map((r) => (
             <div key={r.id} className="flex items-center gap-2 text-sm bg-danger-bg border border-danger-line rounded-lg px-3 py-2">
               <Clock size={13} className="text-danger flex-shrink-0" />
               <span className="text-danger font-semibold">{r.start_time.slice(0, 5)} – {r.end_time.slice(0, 5)} น.</span>
