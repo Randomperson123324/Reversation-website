@@ -107,7 +107,7 @@ export default function AllReservationsPage() {
 
       <main className="pt-16">
         <div className="wrap wrap--narrow pb-16">
-          <PageHeader title="การจองทั้งหมด" lead="ดูรายการจองห้องประชุมทั้งหมดในระบบ" />
+          <PageHeader icon={Calendar} title="การจองทั้งหมด" lead="ดูรายการจองห้องประชุมทั้งหมดในระบบ" />
 
           {/* Controls: Search and Filters */}
           <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center">

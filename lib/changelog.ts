@@ -1,12 +1,15 @@
-// What changed on each update day (YYYY-MM-DD), newest first; shown from the
-// footer's update log link. Add a new entry at the top for each update.
+// What changed on each update day (YYYY-MM-DD), newest first; shown on the
+// /updates page. Add a new entry at the top for each update.
 export const CHANGELOG: { date: string; changes: string[] }[] = [
   {
     date: "2026-12-12",
     changes: [
+      "ปรับหน้าตาเว็บใหม่ทุกหน้า",
+      "เพิ่มภาพเคลื่อนไหวโลโก้เมื่อเข้าเว็บ",
       "เรียงลำดับรายการจองได้ ทั้งการจองของฉัน การจองทั้งหมด รายการของแต่ละวัน และหน้าจองห้อง",
       "การจองของฉันและการจองทั้งหมดเรียงรายการที่ใกล้ถึงวันใช้ห้องขึ้นก่อน",
       "เน้นการจองถัดไป พร้อมบอกว่าอีกกี่นาทีจะถึงเวลาใช้ห้อง",
+      "บันทึกการอัปเดตมีหน้าของตัวเอง เปิดได้จากท้ายหน้าแรก",
     ],
   },
   {

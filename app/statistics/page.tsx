@@ -195,7 +195,7 @@ function StatisticsContent() {
         <div className="wrap space-y-6 pb-16">
 
           <div className="flex flex-wrap items-end justify-between gap-x-6">
-            <PageHeader title="สถิติการจอง" lead="ภาพรวมการใช้งานห้องประชุม SMC" />
+            <PageHeader icon={BarChart3} title="สถิติการจอง" lead="ภาพรวมการใช้งานห้องประชุม SMC" />
 
             {/* View switch — mirrors the navbar's "สถิติการจอง" dropdown */}
             <div className="groove mb-6 inline-grid grid-cols-2 gap-1">

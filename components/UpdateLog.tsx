@@ -1,74 +1,15 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { History, X } from "lucide-react";
+import Link from "next/link";
+import { History } from "lucide-react";
 import { CHANGELOG } from "@/lib/changelog";
+import { formatDay } from "@/lib/formatDay";
 
-const DAY = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const formatDay = (date: string) => DAY.format(new Date(`${date}T00:00:00Z`));
-
-// A small footer link that opens the list of recent updates.
+// A small footer link to the update history page.
 export default function UpdateLog() {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
-
   return (
-    <>
-      <button type="button" onClick={() => setOpen(true)}
-        className="inline-flex min-h-[44px] items-center gap-2 text-sm text-muted decoration-[var(--color-accent-2)] underline-offset-2 transition-colors hover:text-ink hover:underline active:text-ink-2">
-        <History size={14} aria-hidden="true" />
-        บันทึกการอัปเดต ({formatDay(CHANGELOG[0].date)})
-      </button>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[90] grid place-items-center bg-scrim p-4"
-          >
-            <motion.div
-              role="dialog" aria-modal="true" aria-labelledby="update-log-title"
-              initial={{ opacity: 0, y: 12, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.97 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="stock flex max-h-[70dvh] w-full max-w-sm flex-col"
-            >
-              <div className="flex items-center justify-between border-b border-rule px-5 py-3">
-                <h2 id="update-log-title" className="flex items-center gap-2 text-lg text-ink">
-                  <History size={18} aria-hidden="true" /> บันทึกการอัปเดต
-                </h2>
-                <button type="button" aria-label="ปิด" autoFocus onClick={() => setOpen(false)}
-                  className="btn btn-quiet btn-icon">
-                  <X size={16} />
-                </button>
-              </div>
-              <ol className="overflow-y-auto px-5 py-4 space-y-4">
-                {CHANGELOG.map((release) => (
-                  <li key={release.date}>
-                    <p>
-                      <span className="tag">{formatDay(release.date)}</span>
-                    </p>
-                    <ul className="mt-1.5 list-disc pl-5 space-y-1 text-sm text-ink-2">
-                      {release.changes.map((change) => <li key={change}>{change}</li>)}
-                    </ul>
-                  </li>
-                ))}
-              </ol>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+    <Link href="/updates"
+      className="inline-flex min-h-[44px] items-center gap-2 text-sm text-muted decoration-[var(--color-accent-2)] underline-offset-2 transition-colors hover:text-ink hover:underline active:text-ink-2">
+      <History size={14} aria-hidden="true" />
+      บันทึกการอัปเดต ({formatDay(CHANGELOG[0].date)})
+    </Link>
   );
 }

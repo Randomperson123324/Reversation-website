@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { isBefore } from "date-fns";
 import { Reservation } from "@/types";
-import { Calendar, Plus } from "lucide-react";
+import { Calendar, Plus, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import FilterTabs, { ReservationFilter, FILTER_ORDER } from "@/components/FilterTabs";
 import ReservationCard from "@/components/ReservationCard";
@@ -128,7 +128,7 @@ export default function MyReservationsPage() {
 
       <main className="pt-16">
         <div className="wrap wrap--narrow pb-16">
-          <PageHeader title="การจองของฉัน" lead="ดูและจัดการการจองห้องประชุมทั้งหมดของคุณ" />
+          <PageHeader icon={UserRoundCheck} title="การจองของฉัน" lead="ดูและจัดการการจองห้องประชุมทั้งหมดของคุณ" />
 
           {/* Filters */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
