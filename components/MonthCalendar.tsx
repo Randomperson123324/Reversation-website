@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  format, startOfMonth, endOfMonth, eachDayOfInterval,
-  isSameDay, isToday, isBefore, startOfDay,
+  format, startOfMonth, addDays,
+  isSameDay, isSameMonth, isToday, isBefore, startOfDay,
 } from "date-fns";
 import { th } from "date-fns/locale";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
@@ -167,8 +167,9 @@ export default function MonthCalendar({
   const isDensityMode = !!getDayIntensity;
   const { pendingId } = usePageTransition();
   const start = startOfMonth(currentMonth);
-  const days = eachDayOfInterval({ start, end: endOfMonth(currentMonth) });
-  const startPadding = start.getDay();
+  // Always six weeks, so the calendar is the same height in every month. The
+  // spare cells show the days either side of it, in grey.
+  const days = Array.from({ length: 42 }, (_, i) => addDays(start, i - start.getDay()));
 
   // Density mode: the one cell the day popup grows from and shrinks back into.
   // Only it is an animated element; a whole month of them makes the page slow to
@@ -199,9 +200,8 @@ export default function MonthCalendar({
   };
 
   const goToMonth = (delta: number) => {
-    const next = new Date(currentMonth);
-    next.setMonth(next.getMonth() + delta);
-    changeMonth(next);
+    // From the 1st: adding a month to the 31st would skip over a shorter one.
+    changeMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + delta, 1));
   };
 
   const goToToday = () => {
@@ -215,17 +215,33 @@ export default function MonthCalendar({
       {/* Header */}
       {showHeader && (
         <div className="flex items-center justify-between mb-3 sm:mb-5 gap-2 flex-wrap">
-          <div className="flex items-center gap-0.5 sm:gap-1">
-            <MonthYearDropdown
-              options={MONTH_NAMES.map((name, i) => ({ value: i, label: name }))}
-              value={currentMonth.getMonth()}
-              onChange={(m) => changeMonth(new Date(currentMonth.getFullYear(), m, 1))}
-            />
-            <MonthYearDropdown
-              options={YEAR_OPTIONS.map((y) => ({ value: y, label: String(y) }))}
-              value={currentMonth.getFullYear()}
-              onChange={(y) => changeMonth(new Date(y, currentMonth.getMonth(), 1))}
-            />
+          <div className="grid">
+            <div className="col-start-1 row-start-1 flex items-center gap-0.5 sm:gap-1">
+              <MonthYearDropdown
+                options={MONTH_NAMES.map((name, i) => ({ value: i, label: name }))}
+                value={currentMonth.getMonth()}
+                onChange={(m) => changeMonth(new Date(currentMonth.getFullYear(), m, 1))}
+              />
+              <MonthYearDropdown
+                options={YEAR_OPTIONS.map((y) => ({ value: y, label: String(y) }))}
+                value={currentMonth.getFullYear()}
+                onChange={(y) => changeMonth(new Date(y, currentMonth.getMonth(), 1))}
+              />
+            </div>
+            {/* Unseen, and as wide as the longest month name, so the arrows wrap
+                (or not) the same way in every month. */}
+            <div aria-hidden="true" className="invisible col-start-1 row-start-1 flex h-0 gap-0.5 overflow-hidden sm:gap-1">
+              <span className="btn gap-1 px-1 font-semibold sm:px-2 sm:text-xl">
+                <span className="grid">
+                  {MONTH_NAMES.map((name) => <span key={name} className="col-start-1 row-start-1">{name}</span>)}
+                </span>
+                <ChevronDown className="h-4 w-4" />
+              </span>
+              <span className="btn gap-1 px-1 font-semibold sm:px-2 sm:text-xl">
+                {currentMonth.getFullYear()}
+                <ChevronDown className="h-4 w-4" />
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <button type="button" aria-label="เดือนก่อน" onClick={() => goToMonth(-1)} className="btn btn-quiet btn-icon">
@@ -265,15 +281,24 @@ export default function MonthCalendar({
         exit="exit"
         className="grid grid-cols-7 gap-1 [@media(pointer:coarse)]:will-change-transform sm:gap-1.5"
       >
-        {Array.from({ length: startPadding }).map((_, i) => <div key={`pad-${i}`} />)}
         {days.map((day) => {
-          const { has601, has605 } = getDayDots?.(day) ?? { has601: false, has605: false };
-          const isSelected = !!selectedDate && isSameDay(day, selectedDate);
-          const isCurrentDay = isToday(day);
+          const outside = !isSameMonth(day, currentMonth);
+          // Bookings are only loaded for the month on screen, so grey days carry no marks.
+          const { has601, has605 } = (!outside && getDayDots?.(day)) || { has601: false, has605: false };
+          const isSelected = !outside && !!selectedDate && isSameDay(day, selectedDate);
+          const isCurrentDay = !outside && isToday(day);
           const isPast = disablePast && isBefore(day, startOfDay(new Date()));
-          const intensity = getDayIntensity?.(day) ?? 0;
+          const intensity = outside ? 0 : getDayIntensity?.(day) ?? 0;
 
           if (isDensityMode) {
+            // The heatmap covers one month: the days around it are only labels.
+            if (outside) {
+              return (
+                <div key={day.toString()} className="fig flex h-11 items-center justify-center text-sm text-muted opacity-60 sm:h-[52px] sm:text-base">
+                  {format(day, "d")}
+                </div>
+              );
+            }
             const key = format(day, "yyyy-MM-dd");
             const face = {
               className: `flex h-full w-full flex-col items-center justify-center rounded-input ${isSelected ? "ring-2 ring-inset ring-board-type outline outline-2 outline-ink" : isCurrentDay ? "outline outline-[1.5px] outline-ink" : ""}`,
@@ -310,7 +335,11 @@ export default function MonthCalendar({
               key={day.toString()}
               type="button"
               disabled={isPast}
-              onClick={() => onSelectDate?.(day)}
+              onClick={() => {
+                // A grey day also turns the calendar to its month.
+                if (outside) changeMonth(startOfMonth(day));
+                onSelectDate?.(day);
+              }}
               onDoubleClick={() => onDoubleClickDate?.(day)}
               onTouchEnd={() => handleTouchEnd(day)}
               className={`
@@ -318,6 +347,7 @@ export default function MonthCalendar({
                 disabled:cursor-not-allowed disabled:opacity-35
                 ${isSelected ? "board"
                   : isCurrentDay ? "border-[1.5px] border-ink text-ink hover:bg-paper-2 active:bg-paper-3"
+                    : outside ? "text-muted opacity-60 hover:bg-paper-2 active:bg-paper-3"
                     : "text-ink hover:bg-paper-2 active:bg-paper-3"}
               `}
             >

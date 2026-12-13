@@ -10,11 +10,12 @@ import { th } from "date-fns/locale";
 import { Reservation, ROOMS, getRoomTheme, getRoomLabel } from "@/types";
 import { getRoomStyle } from "@/lib/roomStyles";
 import Navbar from "@/components/Navbar";
+import ReserveGuide from "@/components/ReserveGuide";
 import UpdateLog from "@/components/UpdateLog";
 import SortSelect from "@/components/SortSelect";
 import { sortReservations, SortKey, DAY_SORTS } from "@/lib/sortReservations";
 import MonthCalendar, { dateTransitionLayoutId } from "@/components/MonthCalendar";
-import { Plus, Calendar, BarChart3, UserRoundCheck } from "lucide-react";
+import { Plus, Calendar, BarChart3, UserRoundCheck, HelpCircle } from "lucide-react";
 
 export default function HomePage() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -102,6 +103,18 @@ export default function HomePage() {
                   <TransitionLink href="/all-reservations" label="การจองทั้งหมด" icon={Calendar} iconSize={16} iconClassName="h-6 w-6 sm:h-4 sm:w-4" gapClassName="flex-col gap-1.5 sm:flex-row sm:gap-2" className="btn whitespace-normal px-1 py-3 text-center text-xs min-[360px]:text-sm sm:whitespace-nowrap sm:px-2 sm:py-0" />
                   <TransitionLink href="/statistics" label="สถิติการจอง" icon={BarChart3} iconSize={16} iconClassName="h-6 w-6 sm:h-4 sm:w-4" gapClassName="flex-col gap-1.5 sm:flex-row sm:gap-2" className="btn whitespace-normal px-1 py-3 text-center text-xs min-[360px]:text-sm sm:whitespace-nowrap sm:px-2 sm:py-0" />
                 </div>
+                <a
+                  href="#reserve-guide"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                    document.getElementById("reserve-guide")?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+                  }}
+                  className="btn btn-quiet self-start px-2"
+                >
+                  <HelpCircle size={16} aria-hidden="true" />
+                  ดูวิธีจอง
+                </a>
               </div>
             </header>
 
@@ -127,20 +140,21 @@ export default function HomePage() {
                 />
               ) : (
                 // Holds the calendar's space so nothing jumps when it appears.
-                <div aria-busy="true" className="skeleton h-[373px] rounded-input sm:h-[429px] lg:h-[509px]" />
+                <div aria-busy="true" className="skeleton h-[469px] rounded-input min-[390px]:h-[421px] sm:h-[487px] lg:h-[583px]" />
               )}
             </div>
 
-            {/* The selected day's slip */}
-            <section className="stock min-w-0 p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+            {/* The selected day's slip. Always the height it has on a day with no
+                bookings, so the page doesn't jump; a longer list scrolls inside. */}
+            <section className="stock flex h-[282px] min-w-0 flex-col p-4 sm:h-[290px] sm:p-5">
+              <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
                 <h2>{mounted ? format(selectedDate, "d MMMM yyyy", { locale: th }) : "\u00a0"}</h2>
                 {!loading && selectedDateReservations.length > 1 && (
                   <SortSelect value={daySort} onChange={setDaySort} options={DAY_SORTS} />
                 )}
               </div>
               {loading ? (
-                <div className="space-y-4 pt-3" aria-busy="true">
+                <div className="min-h-0 flex-1 space-y-4 overflow-hidden pt-3" aria-busy="true">
                   {[1, 2].map((i) => (
                     <div key={i} className="space-y-2">
                       <div className="skeleton h-4 w-40 rounded-input" />
@@ -150,9 +164,13 @@ export default function HomePage() {
                   ))}
                 </div>
               ) : selectedDateReservations.length === 0 ? (
-                <p className="py-6 text-muted">ไม่มีการจองในวันนี้</p>
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 text-center">
+                  <Calendar size={40} aria-hidden="true" className="mx-auto mb-3 text-muted" />
+                  <h2 className="mb-1">ไม่พบการจอง</h2>
+                  <p className="text-muted">ไม่มีการจองในวันนี้</p>
+                </div>
               ) : (
-                <ul className="max-h-80 overflow-y-auto" tabIndex={0}>
+                <ul className="min-h-0 flex-1 overflow-y-auto" tabIndex={0}>
                   {selectedDateReservations.map((res) => {
                     const ids: string[] = res.room_ids?.length ? res.room_ids : res.room_id ? [res.room_id] : [];
                     return (
@@ -237,6 +255,8 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <ReserveGuide />
       </main>
 
       <footer className="flex flex-col items-center justify-center gap-3 bg-paper-2 px-4 py-8">
