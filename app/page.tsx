@@ -15,7 +15,7 @@ import UpdateLog from "@/components/UpdateLog";
 import SortSelect from "@/components/SortSelect";
 import { sortReservations, SortKey, DAY_SORTS } from "@/lib/sortReservations";
 import MonthCalendar, { dateTransitionLayoutId } from "@/components/MonthCalendar";
-import { Plus, Calendar, BarChart3, UserRoundCheck, HelpCircle } from "lucide-react";
+import { Plus, Calendar, BarChart3, UserRoundCheck } from "lucide-react";
 
 export default function HomePage() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -103,18 +103,6 @@ export default function HomePage() {
                   <TransitionLink href="/all-reservations" label="การจองทั้งหมด" icon={Calendar} iconSize={16} iconClassName="h-6 w-6 sm:h-4 sm:w-4" gapClassName="flex-col gap-1.5 sm:flex-row sm:gap-2" className="btn whitespace-normal px-1 py-3 text-center text-xs min-[360px]:text-sm sm:whitespace-nowrap sm:px-2 sm:py-0" />
                   <TransitionLink href="/statistics" label="สถิติการจอง" icon={BarChart3} iconSize={16} iconClassName="h-6 w-6 sm:h-4 sm:w-4" gapClassName="flex-col gap-1.5 sm:flex-row sm:gap-2" className="btn whitespace-normal px-1 py-3 text-center text-xs min-[360px]:text-sm sm:whitespace-nowrap sm:px-2 sm:py-0" />
                 </div>
-                <a
-                  href="#reserve-guide"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-                    document.getElementById("reserve-guide")?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
-                  }}
-                  className="btn btn-quiet self-start px-2"
-                >
-                  <HelpCircle size={16} aria-hidden="true" />
-                  ดูวิธีจอง
-                </a>
               </div>
             </header>
 
