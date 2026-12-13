@@ -168,3 +168,9 @@
 @keyframes tap-ring { from { transform: scale(0.8); opacity: 0.9; } to { transform: scale(2.2); opacity: 0; } }
 .guide-in { animation: guide-in var(--dur-short) var(--ease-out); }
 .tap-ring { animation: tap-ring var(--dur-long) var(--ease-out) forwards; }
+
+/* The double-click hint: the pointer presses twice, a ring leaving on each press. */
+@keyframes hint-press { 0%, 24%, 48%, 100% { transform: scale(1); } 12%, 36% { transform: scale(0.92); } }
+@keyframes hint-ring { 0%, 11% { transform: scale(0.5); opacity: 0; } 18% { opacity: 0.45; } 70%, 100% { transform: scale(1.4); opacity: 0; } }
+.hint-press { animation: hint-press 2.4s ease-in-out infinite; }
+.hint-ring { opacity: 0; animation: hint-ring 2.4s var(--ease-out) infinite; }

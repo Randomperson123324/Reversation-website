@@ -15,6 +15,7 @@ import UpdateLog from "@/components/UpdateLog";
 import SortSelect from "@/components/SortSelect";
 import { sortReservations, SortKey, DAY_SORTS } from "@/lib/sortReservations";
 import MonthCalendar, { dateTransitionLayoutId } from "@/components/MonthCalendar";
+import DoubleClickHint from "@/components/DoubleClickHint";
 import { Plus, Calendar, BarChart3, UserRoundCheck } from "lucide-react";
 
 export default function HomePage() {
@@ -107,7 +108,8 @@ export default function HomePage() {
             </header>
 
             {/* Calendar sheet */}
-            <div className="stock min-w-0 p-4 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="stock relative min-w-0 p-4 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              <DoubleClickHint />
               {mounted ? (
                 <MonthCalendar
                   currentMonth={currentMonth}
