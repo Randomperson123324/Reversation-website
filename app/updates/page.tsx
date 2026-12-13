@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import PageHeader from "@/components/PageHeader";
 import DaysAgo from "@/components/DaysAgo";
-import { CHANGELOG } from "@/lib/changelog";
+import { getUpdates } from "@/lib/githubUpdates";
 import { formatDay, formatDayParts } from "@/lib/formatDay";
 import { History } from "lucide-react";
 
 export const metadata: Metadata = { title: "บันทึกการอัปเดต | SMC Room Booking" };
 
-export default function UpdatesPage() {
+export default async function UpdatesPage() {
+  const updates = await getUpdates();
   return (
     <div className="min-h-[100dvh]">
       <Navbar />
@@ -17,11 +18,11 @@ export default function UpdatesPage() {
         <div className="wrap wrap--narrow pb-16">
           <PageHeader icon={History} title="บันทึกการอัปเดต" lead="สิ่งที่เปลี่ยนแปลงในระบบจองห้อง เรียงจากล่าสุด" />
 
-          {CHANGELOG.length === 0 ? (
+          {updates.length === 0 ? (
             <p className="stock p-6 text-muted">ยังไม่มีบันทึกการอัปเดต</p>
           ) : (
             <ol className="space-y-4">
-              {CHANGELOG.map((release, index) => {
+              {updates.map((release, index) => {
                 const isLatest = index === 0;
                 const { weekday, day, monthYear } = formatDayParts(release.date);
                 return (
@@ -43,7 +44,7 @@ export default function UpdatesPage() {
                         <span className="block text-sm text-muted">{monthYear}</span>
                       </p>
                       <ul className="list-disc space-y-1.5 pl-5 text-ink-2">
-                        {release.changes.map((change) => <li key={change}>{change}</li>)}
+                        {release.changes.map((change) => <li key={change} className="break-words">{change}</li>)}
                       </ul>
                     </div>
                   </li>
