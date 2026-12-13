@@ -1,10 +1,15 @@
 /* Intro: outlines connect, the logo colours in, then it rushes past the viewer.
    Only opacity, transform and the line dashes move. */
 /* Shown only when the script in app/layout.tsx asks for it, before the first paint.
-   It also hides itself by CSS, in case the other scripts are slow to arrive. */
-.intro { display: none; position: fixed; inset: 0; z-index: 200; overflow: hidden; cursor: pointer; animation: vanish 0s linear 2.1s forwards; }
+   It is plain paper, its clocks stopped, until IntroSplash.tsx sets data-play. If that script never
+   arrives, the CSS still uncovers the site by itself. */
+.intro { display: none; position: fixed; inset: 0; z-index: 200; overflow: hidden; cursor: pointer; animation: give-up 0s linear 7s forwards; }
+.intro[data-play] { animation: vanish 0s linear 2.1s forwards; }
+.intro:not([data-play]) * { animation-play-state: paused; }
+.intro:not([data-play]) .stage { visibility: hidden; }
 :global(html[data-intro-play]) .intro { display: block; }
 @keyframes vanish { to { visibility: hidden; } }
+@keyframes give-up { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { :global(html[data-intro-play]) .intro { display: none; } }
 .back { position: absolute; inset: 0; animation: leave 0.18s linear 1.92s both; }
 .stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
