@@ -14,6 +14,7 @@ import { ROOMS, TIME_OPTIONS, EQUIPMENT_OPTIONS, Equipment, Reservation, getRoom
 import { getRoomStyle } from "@/lib/roomStyles";
 import MonthCalendar from "@/components/MonthCalendar";
 import { motion, AnimatePresence } from "framer-motion";
+import Expand from "@/components/Expand";
 import {
   Calendar, Clock, Users, ChevronLeft, ChevronRight, CheckCircle,
   BarChart2, Projector, Volume2, Wrench,
@@ -624,19 +625,21 @@ function ReserveContent() {
                       )}
                     </div>
 
-                    {/* Slot grid — only show when expanded */}
-                    {isExpanded && (
-                      <div className="pb-5">
-                        <div>
-                          <RoomSlotGrid
-                            roomTime={rt}
-                            onTap={(slot) => handleSlotTap(room.id, slot)}
-                            isSlotBooked={(slot) => isSlotBooked(room.id, slot)}
-                            reservations={roomRes}
-                          />
-                        </div>
-                      </div>
-                    )}
+                    {/* Slot grid: rooms already open don't animate in with the step. */}
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <Expand>
+                          <div className="pb-5">
+                            <RoomSlotGrid
+                              roomTime={rt}
+                              onTap={(slot) => handleSlotTap(room.id, slot)}
+                              isSlotBooked={(slot) => isSlotBooked(room.id, slot)}
+                              reservations={roomRes}
+                            />
+                          </div>
+                        </Expand>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
