@@ -21,6 +21,10 @@ export default function HomePage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
   const [loading, setLoading] = useState(true);
+  // This page is built ahead of time, so anything showing today's date waits for the browser.
+  // Otherwise the built date and today's differ, React redraws the whole page, and the intro is lost.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const [daySort, setDaySort] = useState<SortKey>("date-asc");
   const router = useRouter();
   const supabase = createClient();
@@ -46,13 +50,14 @@ export default function HomePage() {
   const getDayReservations = (date: Date) =>
     reservations.filter((r) => isSameDay(new Date(r.date + "T00:00:00"), date));
 
-  const getDayDots = (date: Date) => {
-    const dayRes = getDayReservations(date);
-    return {
-      has601: dayRes.some((r) => (r.room_ids || [r.room_id]).includes("smc-601")),
-      has605: dayRes.some((r) => (r.room_ids || [r.room_id]).includes("smc-605")),
-    };
-  };
+  // Read the bookings once, then look each day cell up, instead of scanning them all per cell.
+  const dots = new Map<string, { has601: boolean; has605: boolean }>();
+  reservations.forEach((r) => {
+    const rooms = r.room_ids || [r.room_id];
+    const day = dots.get(r.date) ?? { has601: false, has605: false };
+    dots.set(r.date, { has601: day.has601 || rooms.includes("smc-601"), has605: day.has605 || rooms.includes("smc-605") });
+  });
+  const getDayDots = (date: Date) => dots.get(format(date, "yyyy-MM-dd")) ?? { has601: false, has605: false };
 
   const selectedDateReservations = sortReservations(getDayReservations(selectedDate), daySort);
 
@@ -102,29 +107,34 @@ export default function HomePage() {
 
             {/* Calendar sheet */}
             <div className="stock min-w-0 p-4 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              <MonthCalendar
-                currentMonth={currentMonth}
-                onMonthChange={setCurrentMonth}
-                selectedDate={selectedDate}
-                onSelectDate={setSelectedDate}
-                onDoubleClickDate={(day) => {
-                  if (isTransitioning) return;
-                  const href = `/reserve?date=${format(day, "yyyy-MM-dd")}&step=2`;
-                  const id = dateTransitionLayoutId(day);
-                  const rect = document.querySelector(`[data-date-transition="${id}"]`)?.getBoundingClientRect();
-                  beginTransition({ id, href, label: "จองห้องประชุม", icon: Plus, rect });
-                  router.push(href);
-                }}
-                enableDateTransition
-                roomy
-                getDayDots={getDayDots}
-              />
+              {mounted ? (
+                <MonthCalendar
+                  currentMonth={currentMonth}
+                  onMonthChange={setCurrentMonth}
+                  selectedDate={selectedDate}
+                  onSelectDate={setSelectedDate}
+                  onDoubleClickDate={(day) => {
+                    if (isTransitioning) return;
+                    const href = `/reserve?date=${format(day, "yyyy-MM-dd")}&step=2`;
+                    const id = dateTransitionLayoutId(day);
+                    const rect = document.querySelector(`[data-date-transition="${id}"]`)?.getBoundingClientRect();
+                    beginTransition({ id, href, label: "จองห้องประชุม", icon: Plus, rect });
+                    router.push(href);
+                  }}
+                  enableDateTransition
+                  roomy
+                  getDayDots={getDayDots}
+                />
+              ) : (
+                // Holds the calendar's space so nothing jumps when it appears.
+                <div aria-busy="true" className="skeleton h-[373px] rounded-input sm:h-[429px] lg:h-[509px]" />
+              )}
             </div>
 
             {/* The selected day's slip */}
             <section className="stock min-w-0 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
-                <h2>{format(selectedDate, "d MMMM yyyy", { locale: th })}</h2>
+                <h2>{mounted ? format(selectedDate, "d MMMM yyyy", { locale: th }) : "\u00a0"}</h2>
                 {!loading && selectedDateReservations.length > 1 && (
                   <SortSelect value={daySort} onChange={setDaySort} options={DAY_SORTS} />
                 )}
@@ -178,7 +188,7 @@ export default function HomePage() {
           <div className="wrap grid grid-cols-1 gap-8 py-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
             <div>
               <h2>ภาพรวมเดือนนี้</h2>
-              <p>{format(currentMonth, "MMMM yyyy", { locale: th })}</p>
+              <p>{mounted ? format(currentMonth, "MMMM yyyy", { locale: th }) : "\u00a0"}</p>
               <dl className="mt-6 grid grid-cols-2 gap-4">
                 <div className="flex flex-col-reverse justify-end">
                   <dt className="text-sm">การจองทั้งหมด</dt>

@@ -288,13 +288,14 @@ function ReserveContent() {
   useEffect(() => { if (step >= 2) fetchDayReservations(); }, [fetchDayReservations, step]);
 
   // Calendar
-  const getDayDots = (day: Date) => {
-    const dayRes = monthReservations.filter((r) => isSameDay(new Date(r.date + "T00:00:00"), day));
-    return {
-      has601: dayRes.some((r) => (r.room_ids || [r.room_id]).includes("smc-601")),
-      has605: dayRes.some((r) => (r.room_ids || [r.room_id]).includes("smc-605")),
-    };
-  };
+  // Read the bookings once, then look each day cell up, instead of scanning them all per cell.
+  const dots = new Map<string, { has601: boolean; has605: boolean }>();
+  monthReservations.forEach((r) => {
+    const rooms = r.room_ids || [r.room_id];
+    const day = dots.get(r.date) ?? { has601: false, has605: false };
+    dots.set(r.date, { has601: day.has601 || rooms.includes("smc-601"), has605: day.has605 || rooms.includes("smc-605") });
+  });
+  const getDayDots = (date: Date) => dots.get(format(date, "yyyy-MM-dd")) ?? { has601: false, has605: false };
 
   // Room helpers
   const getRoomReservations = (roomId: string) =>
@@ -465,6 +466,7 @@ function ReserveContent() {
                 <div key={n} className="flex items-center gap-3">
                   <motion.div
                     layout
+                    layoutDependency={step}
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     className={`fig flex flex-shrink-0 items-center justify-center rounded-btn border-[1.5px] ${isCurrent
                       ? "board h-11 w-11 border-ink text-xl"
@@ -477,6 +479,7 @@ function ReserveContent() {
                   </motion.div>
                   <motion.div
                     layout
+                    layoutDependency={step}
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     className={`whitespace-nowrap font-display ${isCurrent
                       ? "text-2xl font-semibold text-ink"
@@ -503,6 +506,7 @@ function ReserveContent() {
                   <div className="flex w-10 flex-col items-center">
                     <motion.div
                       layout
+                      layoutDependency={step}
                       transition={{ type: "spring", stiffness: 300, damping: 30 }}
                       className={`fig flex flex-shrink-0 items-center justify-center rounded-btn border-[1.5px] ${isCurrent
                         ? "board h-10 w-10 border-ink text-lg"
@@ -519,6 +523,7 @@ function ReserveContent() {
                   </div>
                   <motion.div
                     layout
+                    layoutDependency={step}
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     className={`pb-3 pt-1 font-display ${isCurrent
                       ? "text-xl font-semibold text-ink"
@@ -545,7 +550,7 @@ function ReserveContent() {
             initial="enter" animate="center" exit="exit"
             // Day cells are square and grow with the width, so the whole card is
             // capped at about the home page calendar's size instead of filling the page.
-            className="stock mx-auto max-w-2xl p-4 sm:p-6">
+            className="[@media(pointer:coarse)]:will-change-transform stock mx-auto max-w-2xl p-4 sm:p-6">
             <h2 className="mb-4 flex items-center gap-2">
               <Calendar size={20} aria-hidden="true" /> เลือกวันที่ต้องการจอง
             </h2>
@@ -572,7 +577,7 @@ function ReserveContent() {
         {step === 2 && (
           <motion.div key="step-2" custom={stepDirection} variants={stepSlideVariants}
             initial="enter" animate="center" exit="exit"
-            className="stock p-4 sm:p-6">
+            className="[@media(pointer:coarse)]:will-change-transform stock p-4 sm:p-6">
             <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2">
                 <DoorOpen size={20} aria-hidden="true" /> เลือกห้องและเวลา
@@ -647,7 +652,7 @@ function ReserveContent() {
         {step === 3 && (
           <motion.div key="step-3" custom={stepDirection} variants={stepSlideVariants}
             initial="enter" animate="center" exit="exit"
-            className="stock p-4 sm:p-6">
+            className="[@media(pointer:coarse)]:will-change-transform stock p-4 sm:p-6">
             <h2 className="mb-1 flex items-center gap-2">
               <Wrench size={20} aria-hidden="true" /> อุปกรณ์ที่ต้องการ
             </h2>
@@ -678,7 +683,7 @@ function ReserveContent() {
         {step === 4 && (
           <motion.div key="step-4" custom={stepDirection} variants={stepSlideVariants}
             initial="enter" animate="center" exit="exit"
-            className="stock p-4 sm:p-6">
+            className="[@media(pointer:coarse)]:will-change-transform stock p-4 sm:p-6">
             <h2 className="mb-5 flex items-center gap-2">
               <FileText size={20} aria-hidden="true" /> รายละเอียดการจอง
             </h2>

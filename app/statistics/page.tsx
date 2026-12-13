@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect, useCallback, useDeferredValue, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import MonthCalendar, { dayLayoutId } from "@/components/MonthCalendar";
 import ReservationCard from "@/components/ReservationCard";
@@ -31,7 +31,6 @@ function StatisticsContent() {
   const [yearLoading, setYearLoading] = useState(true);
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
   const [daySort, setDaySort] = useState<SortKey>("date-asc");
-  const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
 
@@ -43,9 +42,13 @@ function StatisticsContent() {
     setView(searchParams.get("view") === "year" ? "year" : "month");
   }, [searchParams]);
 
+  // The switch itself responds to the tap at once; the sections follow a moment
+  // later, so building the other view never holds up the button.
+  const shownView = useDeferredValue(view);
+
   const switchView = (v: StatsView) => {
     setView(v);
-    router.replace(`/statistics?view=${v}`, { scroll: false });
+    window.history.replaceState(null, "", `/statistics?view=${v}`);
   };
 
   useEffect(() => {
@@ -113,8 +116,9 @@ function StatisticsContent() {
     end: endOfMonth(selectedMonth),
   });
 
-  const getDayCount = (date: Date) =>
-    monthReservations.filter((r) => isSameDay(new Date(r.date + "T00:00:00"), date)).length;
+  const dayCounts = new Map<string, number>();
+  monthReservations.forEach((r) => dayCounts.set(r.date, (dayCounts.get(r.date) ?? 0) + 1));
+  const getDayCount = (date: Date) => dayCounts.get(format(date, "yyyy-MM-dd")) ?? 0;
 
   const selectedDayReservations = selectedDay
     ? sortReservations(monthReservations.filter((r) => isSameDay(new Date(r.date + "T00:00:00"), selectedDay)), daySort)
@@ -213,7 +217,7 @@ function StatisticsContent() {
             </div>
           </div>
 
-          {view === "month" && (
+          {shownView === "month" && (
           <>
 
           {/* Month selector */}
@@ -246,7 +250,7 @@ function StatisticsContent() {
           </div>
 
           {/* Totals */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={statGrid}>
+          <motion.div layout layoutDependency={loading} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={statGrid}>
             {loading ? (
               <>
                 <StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton />
@@ -266,7 +270,7 @@ function StatisticsContent() {
           </motion.div>
 
           {/* Room comparison */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={roomGrid}>
+          <motion.div layout layoutDependency={loading} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={roomGrid}>
             {loading ? (
               <>
                 <RoomCardSkeleton /><RoomCardSkeleton />
@@ -282,7 +286,7 @@ function StatisticsContent() {
           </>
           )}
 
-          {view === "year" && (
+          {shownView === "year" && (
           <>
 
           {/* Year selector */}
@@ -315,7 +319,7 @@ function StatisticsContent() {
           </div>
 
           {/* Totals */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={statGrid}>
+          <motion.div layout layoutDependency={yearLoading} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={statGrid}>
             {yearLoading ? (
               <>
                 <StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton /><StatCardSkeleton />
@@ -333,7 +337,7 @@ function StatisticsContent() {
           </motion.div>
 
           {/* Room comparison */}
-          <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={roomGrid}>
+          <motion.div layout layoutDependency={yearLoading} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className={roomGrid}>
             {yearLoading ? (
               <>
                 <RoomCardSkeleton /><RoomCardSkeleton />
@@ -352,7 +356,7 @@ function StatisticsContent() {
               <CalendarRange size={18} aria-hidden="true" />
               การจองรายเดือน
             </h3>
-            <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+            <motion.div layout layoutDependency={`${yearLoading}-${yearReservations.length === 0}`} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
               {yearLoading ? (
                 <BarChartSkeleton bars={12} />
               ) : (
@@ -378,7 +382,7 @@ function StatisticsContent() {
           </>
           )}
 
-          {view === "month" && (
+          {shownView === "month" && (
           <>
 
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
@@ -390,7 +394,7 @@ function StatisticsContent() {
               <BarChart3 size={18} aria-hidden="true" />
               การใช้อุปกรณ์
             </h3>
-            <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="space-y-3">
+            <motion.div layout layoutDependency={`${loading}-${equipmentCounts.every((e) => e.count === 0)}`} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="space-y-3">
               {loading ? (
                 <>
                   <BarRowSkeleton /><BarRowSkeleton /><BarRowSkeleton />
@@ -431,7 +435,7 @@ function StatisticsContent() {
               <BarChart3 size={18} aria-hidden="true" />
               การกระจายตามช่วงเวลา
             </h3>
-            <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+            <motion.div layout layoutDependency={loading} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
               {loading ? (
                 <BarChartSkeleton bars={10} />
               ) : (

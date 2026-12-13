@@ -170,6 +170,11 @@ export default function MonthCalendar({
   const days = eachDayOfInterval({ start, end: endOfMonth(currentMonth) });
   const startPadding = start.getDay();
 
+  // Density mode: the one cell the day popup grows from and shrinks back into.
+  // Only it is an animated element; a whole month of them makes the page slow to
+  // switch, because each one is re-measured as it leaves.
+  const [morphKey, setMorphKey] = useState("");
+
   // Touch screens don't fire a native dblclick from two taps, so onDoubleClickDate
   // (e.g. the home page's double-tap-to-reserve) would otherwise be unreachable on
   // mobile. This tracks tap timing per day and fires the same callback manually.
@@ -258,7 +263,7 @@ export default function MonthCalendar({
         initial="enter"
         animate="center"
         exit="exit"
-        className="grid grid-cols-7 gap-1 sm:gap-1.5"
+        className="grid grid-cols-7 gap-1 [@media(pointer:coarse)]:will-change-transform sm:gap-1.5"
       >
         {Array.from({ length: startPadding }).map((_, i) => <div key={`pad-${i}`} />)}
         {days.map((day) => {
@@ -269,24 +274,34 @@ export default function MonthCalendar({
           const intensity = getDayIntensity?.(day) ?? 0;
 
           if (isDensityMode) {
+            const key = format(day, "yyyy-MM-dd");
+            const face = {
+              className: `flex h-full w-full flex-col items-center justify-center rounded-input ${isSelected ? "ring-2 ring-inset ring-board-type outline outline-2 outline-ink" : isCurrentDay ? "outline outline-[1.5px] outline-ink" : ""}`,
+              style: {
+                background: intensityBg(intensity),
+                color: intensity > 0.5 ? "var(--color-board-type)" : "var(--color-ink)",
+              },
+              children: format(day, "d"),
+            };
             return (
-              <motion.button
+              <button
                 key={day.toString()}
-                layoutId={dayLayoutId(day)}
                 type="button"
                 title={getDayTitle?.(day)}
-                onClick={() => onSelectDate?.(day)}
-                whileHover={{ scale: 1.06 }}
-                whileTap={{ scale: 0.96 }}
-                className={`fig relative flex h-11 flex-col items-center justify-center rounded-input text-sm sm:h-[52px] sm:text-base ${isSelected ? "ring-2 ring-inset ring-board-type outline outline-2 outline-ink" : isCurrentDay ? "outline outline-[1.5px] outline-ink" : ""
-                  }`}
-                style={{
-                  background: intensityBg(intensity),
-                  color: intensity > 0.5 ? "var(--color-board-type)" : "var(--color-ink)",
+                onClick={() => {
+                  // The animated face needs a frame on screen before the popup opens,
+                  // or the first popup flies in from the wrong place.
+                  setMorphKey(key);
+                  requestAnimationFrame(() => onSelectDate?.(day));
                 }}
+                className="fig relative h-11 rounded-input text-sm transition-transform duration-micro active:scale-[0.96] sm:h-[52px] sm:text-base [@media(hover:hover)]:hover:scale-[1.06]"
               >
-                {format(day, "d")}
-              </motion.button>
+                {isSelected || morphKey === key ? (
+                  <motion.span layoutId={dayLayoutId(day)} layoutDependency={isSelected} {...face} />
+                ) : (
+                  <span {...face} />
+                )}
+              </button>
             );
           }
 
@@ -307,14 +322,13 @@ export default function MonthCalendar({
               `}
             >
               {enableDateTransition ? (
-                <motion.span
+                <span
                   // Marks where PageTransition's label flies in from.
                   data-date-transition={dateTransitionLayoutId(day)}
-                  animate={{ opacity: pendingId === dateTransitionLayoutId(day) ? 0 : 1 }}
-                  transition={{ duration: pendingId === dateTransitionLayoutId(day) ? 0 : 0.3 }}
+                  className={pendingId === dateTransitionLayoutId(day) ? "opacity-0" : "transition-opacity duration-300"}
                 >
                   {format(day, "d")}
-                </motion.span>
+                </span>
               ) : (
                 <span>{format(day, "d")}</span>
               )}

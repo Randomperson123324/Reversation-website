@@ -138,19 +138,19 @@ export default function AllReservationsPage() {
           <motion.div layout transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="-mx-3 overflow-x-clip px-3 pb-3">
             <AnimatePresence mode="wait" custom={filterDirectionRef.current}>
               {loading ? (
-                <motion.div key="loading" variants={loadFadeVariants} initial="enter" animate="center" exit="exit" className="space-y-4">
+                <motion.div key="loading" variants={loadFadeVariants} initial="enter" animate="center" exit="exit" className="space-y-4 [@media(pointer:coarse)]:will-change-transform">
                   {[1, 2, 3].map((i) => (
                     <ReservationCardSkeleton key={i} />
                   ))}
                 </motion.div>
               ) : filteredReservations.length === 0 ? (
-                <motion.div key={`empty-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="stock px-4 py-16 text-center">
+                <motion.div key={`empty-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="stock px-4 py-16 text-center [@media(pointer:coarse)]:will-change-transform">
                   <Calendar size={40} aria-hidden="true" className="mx-auto mb-3 text-muted" />
                   <h2 className="mb-1">ไม่พบการจอง</h2>
                   <p className="text-muted">ไม่มีรายการในหมวดนี้หรือคำค้นหาของคุณ</p>
                 </motion.div>
               ) : (
-                <motion.div key={`list-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="space-y-4">
+                <motion.div key={`list-${filter}`} custom={filterDirectionRef.current} variants={cameFromLoading ? loadFadeVariants : contentSlideVariants} initial="enter" animate="center" exit="exit" className="space-y-4 [@media(pointer:coarse)]:will-change-transform">
                   {filteredReservations.map((res: any) => (
                     <ReservationCard key={res.id} res={res} showUser countdown={soon.get(res.id)} />
                   ))}
