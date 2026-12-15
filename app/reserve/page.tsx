@@ -13,16 +13,18 @@ import { th } from "date-fns/locale";
 import { ROOMS, TIME_OPTIONS, EQUIPMENT_OPTIONS, Equipment, Reservation, getRoomTheme } from "@/types";
 import { getRoomStyle } from "@/lib/roomStyles";
 import MonthCalendar from "@/components/MonthCalendar";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Expand from "@/components/Expand";
 import {
   Calendar, Clock, Users, ChevronLeft, ChevronRight, CheckCircle,
   BarChart2, Projector, Volume2, Wrench,
-  Phone, GraduationCap, User, FileText, X, CircleAlert, DoorOpen,
+  Phone, GraduationCap, User, FileText, X, CircleAlert, DoorOpen, UserRoundCheck,
 } from "lucide-react";
 import SortSelect from "@/components/SortSelect";
 import Dropdown from "@/components/Dropdown";
 import { sortReservations, SortKey, SLOT_SORTS } from "@/lib/sortReservations";
+import BookingStamped, { BookedSlip } from "@/components/BookingStamped";
+import { usePageTransition } from "@/components/PageTransition";
 
 const ICON_MAP: Record<string, React.ElementType> = { BarChart2, Projector, Volume2 };
 
@@ -261,6 +263,21 @@ function ReserveContent() {
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ department?: string; instructorName?: string }>({});
 
+  // Step 5: the booking went through. What was sent, for the stamped slip.
+  const [booked, setBooked] = useState<BookedSlip | null>(null);
+  const calm = useReducedMotion();
+  // How many step boxes have inked in, left to right, once the booking is done.
+  const [inked, setInked] = useState(0);
+  useEffect(() => {
+    if (step !== 5) return setInked(0);
+    if (calm) return setInked(STEPS.length);
+    const timers = STEPS.map((_, i) => setTimeout(() => setInked(i + 1), 140 + i * 70));
+    return () => timers.forEach(clearTimeout);
+  }, [step, calm]);
+  const { beginTransition } = usePageTransition();
+  // The countdown and the button can both ask to leave; only the first one counts.
+  const leaving = useRef(false);
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setUser(data.user);
@@ -405,8 +422,43 @@ function ReserveContent() {
     const { error } = await supabase.from("reservations").insert(rows);
 
     if (error) toast.error("เกิดข้อผิดพลาด: " + error.message);
-    else { toast.success("จองห้องสำเร็จ"); router.push("/my-reservations"); }
+    else {
+      setBooked({
+        date: selectedDate,
+        title: instructorName.trim(),
+        department,
+        equipment: selectedEquipment,
+        rooms: confirmedRooms.map((id) => ({
+          id, name: ROOMS.find((r) => r.id === id)?.name ?? id, start: roomTimes[id].start, end: roomTimes[id].end,
+        })),
+      });
+      leaving.current = false;
+      goToStep(5);
+    }
     setSubmitting(false);
+  };
+
+  // After the stamp: on to My Reservations with the site's page transition.
+  const openMine = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    beginTransition({ id: null, href: "/my-reservations", label: "การจองของฉัน", icon: UserRoundCheck });
+    router.push("/my-reservations");
+  };
+
+  // Another booking: rooms, equipment and the note start empty; who is booking stays filled in.
+  // The month is read again so the time just booked shows as taken.
+  const bookAgain = () => {
+    setRoomTimes({ "smc-601": emptyRoomTime(), "smc-605": emptyRoomTime() });
+    setExpandedRooms(new Set(["smc-601", "smc-605"]));
+    setSelectedEquipment([]);
+    setDescription("");
+    setFieldErrors({});
+    setBooked(null);
+    fetchMonthReservations();
+    setStepDirection(1);
+    setStep(1);
+    setStepError("");
   };
 
   // Moves to the next step, or says what is still missing.
@@ -433,6 +485,8 @@ function ReserveContent() {
     if (target.closest("textarea, select, nav, [role=option], [data-enter-native]")) return;
     // Also stops Enter from re-clicking a focused day, slot or equipment tile.
     event.preventDefault();
+    // Once booked, Enter skips the wait.
+    if (step === 5) return openMine();
     tryNext();
   };
   useEffect(() => {
@@ -454,7 +508,7 @@ function ReserveContent() {
       <main className="pt-16">
       <div className="wrap wrap--narrow pb-6 pt-10">
           {/* Visually-hidden heading for a11y — the visible row below isn't a real <h1> since all 4 steps share one line. */}
-          <h1 className="sr-only">{STEPS.find((s) => s.n === step)?.label}</h1>
+          <h1 className="sr-only">{step === 5 ? "จองห้องสำเร็จ" : STEPS.find((s) => s.n === step)?.label}</h1>
 
           {/* Desktop/tablet (sm+): every step on one line. Each item keeps the same DOM
               node across steps, so framer-motion's `layout` prop animates the change
@@ -471,9 +525,11 @@ function ReserveContent() {
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     className={`fig flex flex-shrink-0 items-center justify-center rounded-btn border-[1.5px] ${isCurrent
                       ? "board h-11 w-11 border-ink text-xl"
-                      : done
-                        ? "h-8 w-8 border-ink text-sm text-ink"
-                        : "h-8 w-8 border-rule-2 text-sm text-muted"
+                      : step === 5 && inked > i
+                        ? "step-ink board h-8 w-8 border-ink text-sm"
+                        : done
+                          ? "h-8 w-8 border-ink text-sm text-ink"
+                          : "h-8 w-8 border-rule-2 text-sm text-muted"
                       }`}
                   >
                     {done ? <CheckCircle size={16} aria-hidden="true" /> : n}
@@ -511,9 +567,11 @@ function ReserveContent() {
                       transition={{ type: "spring", stiffness: 300, damping: 30 }}
                       className={`fig flex flex-shrink-0 items-center justify-center rounded-btn border-[1.5px] ${isCurrent
                         ? "board h-10 w-10 border-ink text-lg"
-                        : done
-                          ? "h-8 w-8 border-ink text-sm text-ink"
-                          : "h-8 w-8 border-rule-2 text-sm text-muted"
+                        : step === 5 && inked > i
+                          ? "step-ink board h-8 w-8 border-ink text-sm"
+                          : done
+                            ? "h-8 w-8 border-ink text-sm text-ink"
+                            : "h-8 w-8 border-rule-2 text-sm text-muted"
                         }`}
                     >
                       {done ? <CheckCircle size={16} aria-hidden="true" /> : n}
@@ -540,7 +598,7 @@ function ReserveContent() {
       </div>
 
       <div className="wrap wrap--narrow pb-16">
-        <p className="mb-4 text-muted">กรอกข้อมูลทีละขั้นตอนเพื่อจองห้องประชุม</p>
+        <p className={`mb-4 text-muted ${step === 5 ? "invisible" : ""}`}>กรอกข้อมูลทีละขั้นตอนเพื่อจองห้องประชุม</p>
 
         {/* Clips the sideways slide without clipping the sheet's shadow. */}
         <div className="-mx-3 overflow-x-clip px-3 pb-4">
@@ -786,6 +844,15 @@ function ReserveContent() {
                 )}
               </button>
             </StepFooter>
+          </motion.div>
+        )}
+
+        {/* ═══ DONE: the slip, stamped ═══ */}
+        {step === 5 && booked && (
+          <motion.div key="step-5" custom={stepDirection} variants={stepSlideVariants}
+            initial="enter" animate="center" exit="exit"
+            className="[@media(pointer:coarse)]:will-change-transform">
+            <BookingStamped booking={booked} onOpenMine={openMine} onBookAgain={bookAgain} />
           </motion.div>
         )}
         </AnimatePresence>
